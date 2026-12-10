@@ -3,9 +3,10 @@ package com.banglish.keyboard
 import android.inputmethodservice.InputMethodService
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.content.Context
 import android.view.View
 import android.view.Gravity
-import android.content.Context
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -17,19 +18,31 @@ class KeyboardService : InputMethodService() {
     private var convertMode = true
     private var numberMode = false
     private var shiftMode = false
-    private var banglaLayout = false
-    private var sizeScale = 1f
+    private var banglaLayout = true
 
     private lateinit var root: LinearLayout
     private lateinit var suggestionRow: LinearLayout
 
+    private val backgroundColor = Color.rgb(27, 27, 27)
+    private val keyColor = Color.rgb(85, 85, 85)
+    private val specialKeyColor = Color.rgb(38, 38, 38)
+    private val textColor = Color.WHITE
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun rounded(color: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(5).toFloat()
+        }
+    }
+
     private fun loadSettings() {
-        val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
-        val height = prefs.getInt("keyboard_height", 270).coerceIn(200, 420)
-        sizeScale = height / 270f
+        val prefs = getSharedPreferences(
+            "keyboard_settings",
+            Context.MODE_PRIVATE
+        )
         convertMode = prefs.getBoolean("convert_mode", true)
     }
 
@@ -44,7 +57,7 @@ class KeyboardService : InputMethodService() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(3), dp(3), dp(3), dp(3))
-            setBackgroundColor(Color.rgb(225, 230, 238))
+            setBackgroundColor(backgroundColor)
             clipChildren = false
             clipToPadding = false
         }
@@ -56,7 +69,7 @@ class KeyboardService : InputMethodService() {
 
         root.addView(
             suggestionRow,
-            LinearLayout.LayoutParams(-1, dp(34))
+            LinearLayout.LayoutParams(-1, dp(42))
         )
 
         buildKeyboard()
@@ -73,58 +86,59 @@ class KeyboardService : InputMethodService() {
             addKeyboardRow(listOf("1","2","3","4","5","6","7","8","9","0"))
             addKeyboardRow(listOf("@","#","$","%","&","-","+","(",")","/"))
             addKeyboardRow(listOf("=","*","\"","'",":",";","!","?","⌫"))
-            addKeyboardRow(listOf("ABC","বাংলা","Convert","space","↵"))
+            addBottomRow(listOf("?ABC","🌐",",","space",".","↵"))
             return
         }
 
         if (banglaLayout) {
-            // স্বরবর্ণ
             addKeyboardRow(
                 listOf("অ","আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ")
             )
 
-            // ক থেকে ঞ
             addKeyboardRow(
                 listOf("ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ")
             )
 
-            // ট থেকে ন
-            addKeyboardRow(
-                listOf("ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন")
-            )
-
-            // প থেকে ষ
-            addKeyboardRow(
-                listOf("প","ফ","ব","ভ","ম","য","র","ল","শ","ষ")
-            )
-
-            // বাকি ব্যঞ্জনবর্ণ ও যুক্তবর্ণ
-            addKeyboardRow(
-                listOf("স","হ","ড়","ঢ়","য়","ৎ","ক্ষ","জ্ঞ","ত্র","শ্র")
-            )
-
-            // কারচিহ্ন
-            addKeyboardRow(
-                listOf("া","ি","ী","ু","ূ","ৃ","ে","ৈ","ো","ৌ")
-            )
-
-            // অন্যান্য চিহ্ন ও যতিচিহ্ন
-            addKeyboardRow(
-                listOf("ং","ঃ","ঁ","্","়",",","।","?","!","⌫")
-            )
+            if (shiftMode) {
+                addKeyboardRow(
+                    listOf("ড়","ঢ়","য়","ৎ","ক্ষ","জ্ঞ","ত্র","শ্র","ং","ঃ","ঁ","⌫")
+                )
+            } else {
+                addKeyboardRow(
+                    listOf("⇧","ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন","⌫")
+                )
+            }
 
             addKeyboardRow(
-                listOf("English","🌐","Convert","space","↵")
+                listOf("প","ফ","ব","ভ","ম","য","র","ল","শ","ষ","স","হ")
             )
+
+            if (shiftMode) {
+                addKeyboardRow(
+                    listOf("া","ি","ী","ু","ূ","ৃ","ে","ৈ","ো","ৌ","্","়")
+                )
+            }
+
+            addBottomRow(listOf("?১২৩","🌐",",","space","।","↵"))
         } else {
-            addKeyboardRow(listOf("q","w","e","r","t","y","u","i","o","p"))
-            addKeyboardRow(listOf("a","s","d","f","g","h","j","k","l"))
-            addKeyboardRow(listOf("⇧","z","x","c","v","b","n","m","⌫"))
-            addKeyboardRow(listOf("123","বাংলা","Convert","space","↵"))
+            addKeyboardRow(
+                listOf("q","w","e","r","t","y","u","i","o","p")
+            )
+            addKeyboardRow(
+                listOf("a","s","d","f","g","h","j","k","l")
+            )
+            addKeyboardRow(
+                listOf("⇧","z","x","c","v","b","n","m","⌫")
+            )
+            addBottomRow(listOf("?১২৩","🌐",",","space",".","↵"))
         }
     }
 
-    private fun getAlternatives(key: String): List<String> {
+    private fun addBottomRow(keys: List<String>) {
+        addKeyboardRow(keys)
+    }
+
+    private fun keyAlternatives(key: String): List<String> {
         return when (key) {
             "অ" -> listOf("আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ")
             "ক" -> listOf("খ","গ","ঘ","ঙ","ক্ষ")
@@ -142,7 +156,7 @@ class KeyboardService : InputMethodService() {
             "ং" -> listOf("ঃ","ঁ")
             "্" -> listOf("্য","্র","্ব","্ম","্ল")
             "়" -> listOf("ড়","ঢ়","য়")
-            "," -> listOf("।",";"," :")
+            "," -> listOf("।",";",":")
             "." -> listOf("।","…")
             "?" -> listOf("!","؟")
             " " -> listOf("।",",")
@@ -151,35 +165,36 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun showAlternatives(anchor: View, key: String): Boolean {
-        val alternatives = getAlternatives(key)
+        val alternatives = keyAlternatives(key)
         if (alternatives.isEmpty()) return false
 
         val popupContent = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(4), dp(4), dp(4))
-            setBackgroundColor(Color.WHITE)
+            background = rounded(Color.rgb(45, 45, 45))
         }
 
         val popup = PopupWindow(
             popupContent,
             -2,
-            dp(46),
+            dp(48),
             true
         )
 
         alternatives.forEach { alternative ->
             val item = TextView(this).apply {
                 text = alternative
-                textSize = 19f
+                textSize = 20f
                 gravity = Gravity.CENTER
-                setTextColor(Color.BLACK)
+                setTextColor(textColor)
                 setPadding(dp(9), 0, dp(9), 0)
                 setOnClickListener {
                     popup.dismiss()
                     handleKey(alternative)
                 }
             }
+
             popupContent.addView(
                 item,
                 LinearLayout.LayoutParams(-2, -1)
@@ -187,7 +202,11 @@ class KeyboardService : InputMethodService() {
         }
 
         popup.elevation = dp(8).toFloat()
-        popup.showAsDropDown(anchor, 0, -anchor.height - dp(48))
+        popup.showAsDropDown(
+            anchor,
+            0,
+            -anchor.height - dp(48)
+        )
         return true
     }
 
@@ -198,37 +217,38 @@ class KeyboardService : InputMethodService() {
         }
 
         keys.forEach { key ->
-            val label = when (key) {
-                "Convert" -> if (convertMode) "বাংলা ON" else "বাংলা OFF"
-                else -> key
-            }
+            val isSpecial = key in listOf(
+                "⇧","⌫","↵","?১২৩","?ABC","🌐"
+            )
 
             val button = Button(this).apply {
-                text = if (shiftMode && key.length == 1 && key[0].isLetter()) {
-                    key.uppercase()
-                } else label
-
-                textSize = when {
-                    key == "space" -> 11f
-                    key == "Convert" -> 10f
-                    key.length > 1 -> 11f
-                    else -> if (banglaLayout) 16f else 17f
+                text = when (key) {
+                    "space" -> " "
+                    else -> if (
+                        shiftMode &&
+                        !banglaLayout &&
+                        key.length == 1 &&
+                        key[0].isLetter()
+                    ) key.uppercase() else key
                 }
 
+                textSize = when {
+                    key == "space" -> 13f
+                    key.length > 1 -> 14f
+                    banglaLayout -> 20f
+                    else -> 19f
+                }
+
+                typeface = Typeface.DEFAULT
                 isAllCaps = false
                 minHeight = 0
                 minWidth = 0
                 minimumHeight = 0
                 minimumWidth = 0
                 setPadding(0, 0, 0, 0)
-                setTextColor(Color.BLACK)
-
-                setBackgroundColor(
-                    if (key == "Convert" && convertMode) {
-                        Color.rgb(174, 205, 245)
-                    } else {
-                        Color.WHITE
-                    }
+                setTextColor(textColor)
+                background = rounded(
+                    if (isSpecial) specialKeyColor else keyColor
                 )
 
                 setOnClickListener {
@@ -241,31 +261,37 @@ class KeyboardService : InputMethodService() {
             }
 
             val weight = when (key) {
-                "space" -> 2.2f
-                "Convert", "English", "বাংলা" -> 1.5f
-                "⌫", "↵", "⇧", "123", "ABC", "🌐" -> 1.1f
+                "space" -> 3.8f
+                "⇧","⌫","↵","?১২৩","?ABC","🌐" -> 1.35f
                 else -> 1f
             }
 
-            val keyHeight = if (banglaLayout) 34 else 42
-
             val params = LinearLayout.LayoutParams(
                 0,
-                dp((keyHeight * sizeScale).toInt().coerceAtLeast(30)),
+                dp(if (key == "space") 48 else 48),
                 weight
             )
-
             params.setMargins(dp(2), dp(2), dp(2), dp(2))
             row.addView(button, params)
         }
 
         root.addView(
             row,
-            LinearLayout.LayoutParams(
-                -1,
-                dp(if (banglaLayout) 38 else 46)
-            )
+            LinearLayout.LayoutParams(-1, dp(52))
         )
+    }
+
+    private fun toggleConvert() {
+        commitComposition()
+        convertMode = !convertMode
+
+        getSharedPreferences(
+            "keyboard_settings",
+            Context.MODE_PRIVATE
+        ).edit().putBoolean("convert_mode", convertMode).apply()
+
+        updateSuggestions()
+        buildKeyboard()
     }
 
     private fun convertOutput(text: String): String {
@@ -283,7 +309,8 @@ class KeyboardService : InputMethodService() {
 
         if (currentText.isNotEmpty()) {
             connection.commitText(
-                convertOutput(currentText) + if (addSpace) " " else "",
+                convertOutput(currentText) +
+                    if (addSpace) " " else "",
                 1
             )
         } else if (addSpace) {
@@ -336,58 +363,40 @@ class KeyboardService : InputMethodService() {
                 connection.commitText("\n", 1)
             }
 
-            "Convert" -> {
-                commitComposition()
-                convertMode = !convertMode
-
-                getSharedPreferences(
-                    "keyboard_settings",
-                    Context.MODE_PRIVATE
-                ).edit().putBoolean("convert_mode", convertMode).apply()
-
-                buildKeyboard()
-                updateSuggestions()
-            }
-
-            "বাংলা" -> {
-                commitComposition()
-                banglaLayout = true
-                numberMode = false
-                buildKeyboard()
-                updateSuggestions()
-            }
-
-            "English", "ABC" -> {
-                commitComposition()
-                banglaLayout = false
-                numberMode = false
-                buildKeyboard()
-                updateSuggestions()
-            }
-
-            "123" -> {
-                numberMode = true
-                buildKeyboard()
-            }
-
             "⇧" -> {
                 shiftMode = !shiftMode
                 buildKeyboard()
             }
 
-            "🌐" -> requestShowSelf(0)
+            "?১২৩" -> {
+                numberMode = true
+                buildKeyboard()
+            }
+
+            "?ABC" -> {
+                numberMode = false
+                buildKeyboard()
+            }
+
+            "🌐" -> {
+                commitComposition()
+                banglaLayout = !banglaLayout
+                numberMode = false
+                shiftMode = false
+                buildKeyboard()
+                updateSuggestions()
+            }
 
             else -> {
-                val value = if (shiftMode && key.length == 1) {
-                    key.uppercase()
-                } else {
-                    key
-                }
+                currentText += if (
+                    shiftMode &&
+                    !banglaLayout &&
+                    key.length == 1
+                ) key.uppercase() else key
 
-                currentText += value
                 updateComposition()
 
-                if (shiftMode) {
+                if (shiftMode && !banglaLayout) {
                     shiftMode = false
                     buildKeyboard()
                 }
@@ -419,7 +428,8 @@ class KeyboardService : InputMethodService() {
         val candidates = if (
             currentText.isNotBlank() &&
             convertMode &&
-            !banglaLayout
+            !banglaLayout &&
+            !numberMode
         ) {
             DictionaryManager.getBanglaSuggestions(currentText)
         } else {
@@ -429,28 +439,27 @@ class KeyboardService : InputMethodService() {
         if (candidates.isEmpty()) {
             val label = TextView(this).apply {
                 text = when {
-                    banglaLayout -> "বাংলা বর্ণমালা"
-                    numberMode -> "Number / Symbol"
-                    convertMode -> "Banglish লিখুন"
-                    else -> "English typing"
+                    numberMode -> "Number / Symbols"
+                    banglaLayout -> "বাংলা"
+                    convertMode -> "Banglish → বাংলা"
+                    else -> "English"
                 }
-                textSize = 14f
+                textSize = 15f
                 gravity = Gravity.CENTER
-                setTextColor(Color.DKGRAY)
+                setTextColor(Color.LTGRAY)
             }
 
             suggestionRow.addView(
                 label,
-                LinearLayout.LayoutParams(-1, -1)
+                LinearLayout.LayoutParams(0, -1, 1f)
             )
         } else {
-            candidates.take(4).forEach { word ->
+            candidates.take(3).forEach { word ->
                 val candidate = TextView(this).apply {
                     text = word
                     textSize = 19f
-                    typeface = Typeface.DEFAULT
                     gravity = Gravity.CENTER
-                    setTextColor(Color.BLACK)
+                    setTextColor(textColor)
                     setOnClickListener {
                         selectSuggestion(word)
                     }
@@ -462,6 +471,22 @@ class KeyboardService : InputMethodService() {
                 )
             }
         }
+
+        val convertButton = TextView(this).apply {
+            text = if (convertMode) "⇄ ON" else "⇄ OFF"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(if (convertMode) Color.rgb(120, 190, 255) else Color.LTGRAY)
+            setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener {
+                toggleConvert()
+            }
+        }
+
+        suggestionRow.addView(
+            convertButton,
+            LinearLayout.LayoutParams(dp(62), -1)
+        )
     }
 
     override fun onFinishInput() {
