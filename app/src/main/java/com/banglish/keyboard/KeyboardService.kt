@@ -186,7 +186,7 @@ class KeyboardService : InputMethodService() {
             )
         }
 
-        popup.elevation = dp(8)
+        popup.elevation = dp(8).toFloat()
         popup.showAsDropDown(anchor, 0, -anchor.height - dp(48))
         return true
     }
