@@ -6,22 +6,88 @@ import java.util.Locale
 
 object DictionaryManager {
 
-    private val reverseMap =
-        mutableMapOf<String, MutableList<String>>()
+    private val reverseMap = HashMap<String, MutableList<String>>()
+    private val forwardMap = HashMap<String, List<String>>()
+    private val prefixMap = HashMap<String, MutableList<String>>()
 
-    private val forwardMap =
-        mutableMapOf<String, List<String>>()
-
+    @Volatile
     private var loaded = false
+
+    private val specialSuggestions = mapOf(
+        "ami" to listOf("আমি"),
+        "amii" to listOf("আমিই"),
+        "aami" to listOf("আমি"),
+        "aamii" to listOf("আমিই"),
+        "amio" to listOf("আমিও"),
+        "tumi" to listOf("তুমি"),
+        "tumii" to listOf("তুমিই"),
+        "tumio" to listOf("তুমিও"),
+        "amader" to listOf("আমাদের"),
+        "tomar" to listOf("তোমার"),
+        "tomake" to listOf("তোমাকে"),
+        "valo" to listOf("ভালো"),
+        "bhalo" to listOf("ভালো"),
+        "bhalobashi" to listOf("ভালোবাসি"),
+        "valobashi" to listOf("ভালোবাসি"),
+        "achi" to listOf("আছি"),
+        "acho" to listOf("আছো"),
+        "ache" to listOf("আছে"),
+        "kemon" to listOf("কেমন"),
+        "keno" to listOf("কেন"),
+        "ki" to listOf("কি", "কী"),
+        "kee" to listOf("কী"),
+        "hoy" to listOf("হয়"),
+        "hoye" to listOf("হয়ে")
+    )
+
+    private val consonants = linkedMapOf(
+        "chh" to "ছ", "kh" to "খ", "gh" to "ঘ",
+        "ch" to "চ", "jh" to "ঝ", "th" to "থ",
+        "dh" to "ধ", "ph" to "ফ", "bh" to "ভ",
+        "sh" to "শ", "ng" to "ঙ", "ny" to "ঞ",
+        "tt" to "ট", "dd" to "ড", "rr" to "ড়",
+        "k" to "ক", "g" to "গ", "j" to "জ",
+        "t" to "ত", "d" to "দ", "n" to "ন",
+        "p" to "প", "f" to "ফ", "b" to "ব",
+        "m" to "ম", "r" to "র", "l" to "ল",
+        "s" to "স", "h" to "হ", "y" to "য়",
+        "w" to "ও", "v" to "ভ", "z" to "জ",
+        "q" to "ক", "c" to "ক", "x" to "ক্স"
+    )
+
+    private val independentVowels = linkedMapOf(
+        "aa" to "আ", "ee" to "ঈ", "ii" to "ঈ",
+        "oo" to "ঊ", "uu" to "ঊ", "oi" to "ঐ",
+        "ou" to "ঔ", "au" to "ঔ",
+        "a" to "আ", "i" to "ই", "u" to "উ",
+        "e" to "এ", "o" to "ও"
+    )
+
+    private val vowelSigns = mapOf(
+        "aa" to "া", "ee" to "ী", "ii" to "ী",
+        "oo" to "ূ", "uu" to "ূ", "oi" to "ৈ",
+        "ou" to "ৌ", "au" to "ৌ",
+        "a" to "া", "i" to "ি", "u" to "ু",
+        "e" to "ে", "o" to "ো"
+    )
+
+    private val tokens: List<String> by lazy {
+        (consonants.keys + independentVowels.keys)
+            .distinct()
+            .sortedByDescending { it.length }
+    }
 
     @Synchronized
     fun load(context: Context) {
         if (loaded) return
 
         try {
-            val json = context.assets
-                .open("dictionary.js")
-                .bufferedReader()
+            reverseMap.clear()
+            forwardMap.clear()
+            prefixMap.clear()
+
+            val json = context.assets.open("dictionary.js")
+                .bufferedReader(Charsets.UTF_8)
                 .use { it.readText() }
 
             val data = JSONObject(json)
@@ -30,25 +96,36 @@ object DictionaryManager {
             while (keys.hasNext()) {
                 val bangla = keys.next()
                 val array = data.getJSONArray(bangla)
-
-                val spellings = mutableListOf<String>()
+                val spellings = ArrayList<String>()
 
                 for (i in 0 until array.length()) {
-                    val spelling =
-                        normalize(array.getString(i))
-
+                    val spelling = normalize(array.getString(i))
                     if (spelling.isBlank()) continue
 
-                    if (!spellings.contains(spelling)) {
+                    if (spelling !in spellings) {
                         spellings.add(spelling)
                     }
 
                     val words = reverseMap.getOrPut(spelling) {
-                        mutableListOf()
+                        ArrayList()
                     }
 
-                    if (!words.contains(bangla)) {
+                    if (bangla !in words) {
                         words.add(bangla)
+                    }
+
+                    // ২ থেকে ১২ অক্ষর পর্যন্ত Prefix Index
+                    val maxPrefix = minOf(12, spelling.length)
+
+                    for (length in 2..maxPrefix) {
+                        val prefix = spelling.substring(0, length)
+                        val suggestions = prefixMap.getOrPut(prefix) {
+                            ArrayList()
+                        }
+
+                        if (bangla !in suggestions) {
+                            suggestions.add(bangla)
+                        }
                     }
                 }
 
@@ -58,27 +135,121 @@ object DictionaryManager {
             loaded = true
 
         } catch (e: Exception) {
+            loaded = false
+            reverseMap.clear()
+            forwardMap.clear()
+            prefixMap.clear()
             e.printStackTrace()
         }
     }
 
-    fun normalize(text: String): String {
-        return text.trim().lowercase(Locale.ROOT)
+    fun normalize(text: String): String =
+        text.trim().lowercase(Locale.ROOT)
+
+    fun transliterate(input: String): String {
+        val text = normalize(input)
+        if (text.isEmpty()) return ""
+
+        specialSuggestions[text]?.firstOrNull()?.let {
+            return it
+        }
+
+        reverseMap[text]?.firstOrNull()?.let {
+            return it
+        }
+
+        val output = StringBuilder()
+        var index = 0
+        var previousWasConsonant = false
+
+        while (index < text.length) {
+            val token = tokens.firstOrNull {
+                text.regionMatches(index, it, 0, it.length)
+            }
+
+            if (token == null) {
+                output.append(text[index])
+                previousWasConsonant = false
+                index++
+                continue
+            }
+
+            if (independentVowels.containsKey(token)) {
+                output.append(
+                    if (previousWasConsonant) {
+                        vowelSigns[token] ?: ""
+                    } else {
+                        independentVowels[token] ?: ""
+                    }
+                )
+                previousWasConsonant = false
+            } else {
+                if (previousWasConsonant) {
+                    output.append("্")
+                }
+
+                output.append(consonants[token] ?: "")
+                previousWasConsonant = true
+            }
+
+            index += token.length
+        }
+
+        return output.toString()
+    }
+
+    private fun getPrefixRank(word: String, key: String): Int {
+        val spellings = forwardMap[word] ?: return Int.MAX_VALUE
+
+        return spellings
+            .filter { it.startsWith(key) }
+            .minOfOrNull { it.length - key.length }
+            ?: Int.MAX_VALUE
     }
 
     fun getBanglaSuggestions(text: String): List<String> {
-        return reverseMap[normalize(text)] ?: emptyList()
+        val key = normalize(text)
+        if (key.isBlank()) return emptyList()
+
+        val results = LinkedHashSet<String>()
+
+        // প্রথমে বিশেষ বানান
+        specialSuggestions[key]?.let {
+            results.addAll(it)
+        }
+
+        // এরপর সম্পূর্ণ শব্দের মিল
+        reverseMap[key]?.let {
+            results.addAll(it)
+        }
+
+        // এরপর Ranking অনুযায়ী Prefix Suggestions
+        if (key.length in 2..12) {
+            val ranked = prefixMap[key]
+                .orEmpty()
+                .sortedBy { getPrefixRank(it, key) }
+
+            results.addAll(ranked)
+        }
+
+        // কোনো সাজেশন না থাকলে Phonetic Conversion
+        if (results.isEmpty()) {
+            val converted = transliterate(key)
+            if (converted.isNotBlank()) {
+                results.add(converted)
+            }
+        }
+
+        return results.take(12)
     }
 
-    fun getBanglishSuggestions(text: String): List<String> {
-        return forwardMap[text.trim()] ?: emptyList()
-    }
+    fun getBanglishSuggestions(text: String): List<String> =
+        forwardMap[text.trim()] ?: emptyList()
 
-    fun getWordCount(): Int {
-        return forwardMap.size
-    }
+    fun toBanglish(text: String): String =
+        forwardMap[text.trim()]?.firstOrNull() ?: text
 
-    fun isLoaded(): Boolean {
-        return loaded
-    }
+    fun getWordCount(): Int = forwardMap.size
+
+    fun isLoaded(): Boolean = loaded
 }

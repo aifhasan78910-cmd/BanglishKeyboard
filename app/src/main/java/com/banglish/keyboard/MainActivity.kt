@@ -1,17 +1,17 @@
 package com.banglish.keyboard
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
-import android.content.Context
-import android.graphics.Color
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.SeekBar
+import android.widget.TextView
 
 class MainActivity : Activity() {
 
@@ -21,9 +21,8 @@ class MainActivity : Activity() {
     private val minSize = 200
     private val maxSize = 420
 
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
-    }
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,13 +46,14 @@ class MainActivity : Activity() {
         }
 
         val description = TextView(this).apply {
-            text = "বাংলা ও Banglish টাইপ করার কিবোর্ড\n\n" +
-                "Dictionary words: ${DictionaryManager.getWordCount()}\n\n" +
-                "প্রথমে কিবোর্ডটি চালু করুন, তারপর ব্যবহার করুন।"
+            text = "বাংলা ও English টাইপ করুন\n\n" +
+                "Convert ON: ami → আমি\n" +
+                "Convert OFF: Normal English typing\n\n" +
+                "Dictionary words: ${DictionaryManager.getWordCount()}"
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(Color.DKGRAY)
-            setPadding(0, dp(20), 0, dp(20))
+            setPadding(0, dp(18), 0, dp(22))
         }
 
         val sizeTitle = TextView(this).apply {
@@ -64,7 +64,7 @@ class MainActivity : Activity() {
         }
 
         val sizeValue = TextView(this).apply {
-            textSize = 19f
+            textSize = 18f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(30, 100, 190))
             setPadding(0, dp(8), 0, dp(8))
@@ -72,39 +72,41 @@ class MainActivity : Activity() {
 
         val seekBar = SeekBar(this).apply {
             max = maxSize - minSize
-            progress = (prefs.getInt(sizeKey, defaultSize) - minSize)
-                .coerceIn(0, max)
+            progress = (
+                prefs.getInt(sizeKey, defaultSize) - minSize
+            ).coerceIn(0, max)
         }
 
         fun updateSizeText(value: Int) {
-            sizeValue.text = "কিবোর্ডের উচ্চতা: ${value} dp"
+            sizeValue.text = "কিবোর্ডের উচ্চতা: $value dp"
         }
 
         updateSizeText(minSize + seekBar.progress)
 
-        seekBar.setOnSeekBarChangeListener(object :
-            SeekBar.OnSeekBarChangeListener {
+        seekBar.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
 
-            override fun onProgressChanged(
-                seekBar: SeekBar?,
-                progress: Int,
-                fromUser: Boolean
-            ) {
-                val value = minSize + progress
-                updateSizeText(value)
+                override fun onProgressChanged(
+                    seekBar: SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+                    val value = minSize + progress
+                    updateSizeText(value)
 
-                if (fromUser) {
-                    prefs.edit().putInt(sizeKey, value).apply()
+                    if (fromUser) {
+                        prefs.edit().putInt(sizeKey, value).apply()
+                    }
                 }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
+        )
 
         val sizeInfo = TextView(this).apply {
-            text = "ছোট: ${minSize} dp                 বড়: ${maxSize} dp"
+            text = "ছোট: $minSize dp                 বড়: $maxSize dp"
             textSize = 13f
             gravity = Gravity.CENTER
             setTextColor(Color.DKGRAY)
@@ -122,15 +124,19 @@ class MainActivity : Activity() {
         val enableButton = Button(this).apply {
             text = "১. Enable Keyboard"
             setOnClickListener {
-                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+                startActivity(
+                    Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                )
             }
         }
 
         val selectButton = Button(this).apply {
             text = "২. Select Keyboard"
             setOnClickListener {
-                val manager = getSystemService(Context.INPUT_METHOD_SERVICE)
-                    as InputMethodManager
+                val manager = getSystemService(
+                    Context.INPUT_METHOD_SERVICE
+                ) as InputMethodManager
+
                 manager.showInputMethodPicker()
             }
         }

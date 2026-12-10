@@ -6,3 +6,6 @@ local.properties
 *.keystore
 .idea/
 .DS_Store
+
+shobdo-source.json
+backups/
