@@ -77,6 +77,30 @@ object DictionaryManager {
             .sortedByDescending { it.length }
     }
 
+    // বাংলা অক্ষর থেকে Banglish
+    private val banglaConsonants = mapOf(
+        'ক' to "k", 'খ' to "kh", 'গ' to "g", 'ঘ' to "gh", 'ঙ' to "ng",
+        'চ' to "ch", 'ছ' to "chh", 'জ' to "j", 'ঝ' to "jh", 'ঞ' to "ny",
+        'ট' to "t", 'ঠ' to "th", 'ড' to "d", 'ঢ' to "dh", 'ণ' to "n",
+        'ত' to "t", 'থ' to "th", 'দ' to "d", 'ধ' to "dh", 'ন' to "n",
+        'প' to "p", 'ফ' to "ph", 'ব' to "b", 'ভ' to "bh", 'ম' to "m",
+        'য' to "j", 'র' to "r", 'ল' to "l", 'শ' to "sh", 'ষ' to "sh",
+        'স' to "s", 'হ' to "h", 'ড়' to "r", 'ঢ়' to "rh", 'য়' to "y",
+        'ৎ' to "t", 'ং' to "ng"
+    )
+
+    private val banglaVowels = mapOf(
+        'অ' to "o", 'আ' to "a", 'ই' to "i", 'ঈ' to "i",
+        'উ' to "u", 'ঊ' to "u", 'ঋ' to "ri",
+        'এ' to "e", 'ঐ' to "oi", 'ও' to "o", 'ঔ' to "ou"
+    )
+
+    private val banglaSigns = mapOf(
+        'া' to "a", 'ি' to "i", 'ী' to "i",
+        'ু' to "u", 'ূ' to "u", 'ৃ' to "ri",
+        'ে' to "e", 'ৈ' to "oi", 'ো' to "o", 'ৌ' to "ou"
+    )
+
     @Synchronized
     fun load(context: Context) {
         if (loaded) return
@@ -102,19 +126,13 @@ object DictionaryManager {
                     val spelling = normalize(array.getString(i))
                     if (spelling.isBlank()) continue
 
-                    if (spelling !in spellings) {
-                        spellings.add(spelling)
-                    }
+                    if (spelling !in spellings) spellings.add(spelling)
 
                     val words = reverseMap.getOrPut(spelling) {
                         ArrayList()
                     }
+                    if (bangla !in words) words.add(bangla)
 
-                    if (bangla !in words) {
-                        words.add(bangla)
-                    }
-
-                    // ২ থেকে ১২ অক্ষর পর্যন্ত Prefix Index
                     val maxPrefix = minOf(12, spelling.length)
 
                     for (length in 2..maxPrefix) {
@@ -122,10 +140,7 @@ object DictionaryManager {
                         val suggestions = prefixMap.getOrPut(prefix) {
                             ArrayList()
                         }
-
-                        if (bangla !in suggestions) {
-                            suggestions.add(bangla)
-                        }
+                        if (bangla !in suggestions) suggestions.add(bangla)
                     }
                 }
 
@@ -133,7 +148,6 @@ object DictionaryManager {
             }
 
             loaded = true
-
         } catch (e: Exception) {
             loaded = false
             reverseMap.clear()
@@ -150,13 +164,8 @@ object DictionaryManager {
         val text = normalize(input)
         if (text.isEmpty()) return ""
 
-        specialSuggestions[text]?.firstOrNull()?.let {
-            return it
-        }
-
-        reverseMap[text]?.firstOrNull()?.let {
-            return it
-        }
+        specialSuggestions[text]?.firstOrNull()?.let { return it }
+        reverseMap[text]?.firstOrNull()?.let { return it }
 
         val output = StringBuilder()
         var index = 0
@@ -176,23 +185,80 @@ object DictionaryManager {
 
             if (independentVowels.containsKey(token)) {
                 output.append(
-                    if (previousWasConsonant) {
-                        vowelSigns[token] ?: ""
-                    } else {
-                        independentVowels[token] ?: ""
-                    }
+                    if (previousWasConsonant) vowelSigns[token] ?: ""
+                    else independentVowels[token] ?: ""
                 )
                 previousWasConsonant = false
             } else {
-                if (previousWasConsonant) {
-                    output.append("্")
-                }
-
+                if (previousWasConsonant) output.append("্")
                 output.append(consonants[token] ?: "")
                 previousWasConsonant = true
             }
 
             index += token.length
+        }
+
+        return output.toString()
+    }
+
+    // যেকোনো বাংলা বাক্যকে অক্ষরভিত্তিক Banglish করা
+    fun toBanglish(text: String): String {
+        if (text.isEmpty()) return ""
+
+        val output = StringBuilder()
+        var index = 0
+
+        while (index < text.length) {
+            val ch = text[index]
+
+            when {
+                banglaVowels.containsKey(ch) -> {
+                    output.append(banglaVowels[ch])
+                }
+
+                banglaConsonants.containsKey(ch) -> {
+                    val roman = banglaConsonants[ch] ?: ""
+                    output.append(roman)
+
+                    val next = text.getOrNull(index + 1)
+
+                    when {
+                        next == '্' -> {
+                            index++
+                        }
+                        next != null && banglaSigns.containsKey(next) -> {
+                            // পরের স্বরচিহ্ন পরের ধাপে যোগ হবে
+                        }
+                        next == 'ং' || next == 'ঃ' || next == 'ঁ' -> {
+                            // পরের চিহ্ন আলাদাভাবে যোগ হবে
+                        }
+                        next == null || next == ' ' ||
+                            (next != null && next in ".,!?;:।") -> {
+                            // শব্দের শেষে অতিরিক্ত স্বর যোগ হবে না
+                        }
+                        else -> {
+                            output.append("o")
+                        }
+                    }
+                }
+
+                banglaSigns.containsKey(ch) -> {
+                    output.append(banglaSigns[ch])
+                }
+
+                ch == '্' -> {
+                    // হসন্তে আগের ব্যঞ্জনের অন্তর্নিহিত স্বর বন্ধ
+                }
+
+                ch == 'ং' -> output.append("ng")
+                ch == 'ঃ' -> output.append("h")
+                ch == 'ঁ' -> output.append("n")
+
+                ch == '।' -> output.append(".")
+                else -> output.append(ch)
+            }
+
+            index++
         }
 
         return output.toString()
@@ -213,17 +279,9 @@ object DictionaryManager {
 
         val results = LinkedHashSet<String>()
 
-        // প্রথমে বিশেষ বানান
-        specialSuggestions[key]?.let {
-            results.addAll(it)
-        }
+        specialSuggestions[key]?.let { results.addAll(it) }
+        reverseMap[key]?.let { results.addAll(it) }
 
-        // এরপর সম্পূর্ণ শব্দের মিল
-        reverseMap[key]?.let {
-            results.addAll(it)
-        }
-
-        // এরপর Ranking অনুযায়ী Prefix Suggestions
         if (key.length in 2..12) {
             val ranked = prefixMap[key]
                 .orEmpty()
@@ -232,12 +290,9 @@ object DictionaryManager {
             results.addAll(ranked)
         }
 
-        // কোনো সাজেশন না থাকলে Phonetic Conversion
         if (results.isEmpty()) {
             val converted = transliterate(key)
-            if (converted.isNotBlank()) {
-                results.add(converted)
-            }
+            if (converted.isNotBlank()) results.add(converted)
         }
 
         return results.take(12)
@@ -245,9 +300,6 @@ object DictionaryManager {
 
     fun getBanglishSuggestions(text: String): List<String> =
         forwardMap[text.trim()] ?: emptyList()
-
-    fun toBanglish(text: String): String =
-        forwardMap[text.trim()]?.firstOrNull() ?: text
 
     fun getWordCount(): Int = forwardMap.size
 
