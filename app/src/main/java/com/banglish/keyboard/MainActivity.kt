@@ -7,36 +7,116 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.graphics.Color
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.SeekBar
 
 class MainActivity : Activity() {
+
+    private val prefsName = "keyboard_settings"
+    private val sizeKey = "keyboard_height"
+    private val defaultSize = 270
+    private val minSize = 200
+    private val maxSize = 420
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         DictionaryManager.load(this)
 
+        val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(28, 28, 28, 28)
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setBackgroundColor(Color.WHITE)
         }
 
         val title = TextView(this).apply {
             text = "Banglish Keyboard"
-            textSize = 26f
+            textSize = 27f
             gravity = Gravity.CENTER
+            setTextColor(Color.BLACK)
         }
 
         val description = TextView(this).apply {
             text = "বাংলা ও Banglish টাইপ করার কিবোর্ড\n\n" +
                 "Dictionary words: ${DictionaryManager.getWordCount()}\n\n" +
                 "প্রথমে কিবোর্ডটি চালু করুন, তারপর ব্যবহার করুন।"
-            textSize = 17f
+            textSize = 16f
             gravity = Gravity.CENTER
-            setPadding(0, 30, 0, 30)
+            setTextColor(Color.DKGRAY)
+            setPadding(0, dp(20), 0, dp(20))
+        }
+
+        val sizeTitle = TextView(this).apply {
+            text = "Keyboard Size"
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(Color.BLACK)
+        }
+
+        val sizeValue = TextView(this).apply {
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(30, 100, 190))
+            setPadding(0, dp(8), 0, dp(8))
+        }
+
+        val seekBar = SeekBar(this).apply {
+            max = maxSize - minSize
+            progress = (prefs.getInt(sizeKey, defaultSize) - minSize)
+                .coerceIn(0, max)
+        }
+
+        fun updateSizeText(value: Int) {
+            sizeValue.text = "কিবোর্ডের উচ্চতা: ${value} dp"
+        }
+
+        updateSizeText(minSize + seekBar.progress)
+
+        seekBar.setOnSeekBarChangeListener(object :
+            SeekBar.OnSeekBarChangeListener {
+
+            override fun onProgressChanged(
+                seekBar: SeekBar?,
+                progress: Int,
+                fromUser: Boolean
+            ) {
+                val value = minSize + progress
+                updateSizeText(value)
+
+                if (fromUser) {
+                    prefs.edit().putInt(sizeKey, value).apply()
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        val sizeInfo = TextView(this).apply {
+            text = "ছোট: ${minSize} dp                 বড়: ${maxSize} dp"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(Color.DKGRAY)
+        }
+
+        val resetButton = Button(this).apply {
+            text = "Default Size"
+            setOnClickListener {
+                seekBar.progress = defaultSize - minSize
+                prefs.edit().putInt(sizeKey, defaultSize).apply()
+                updateSizeText(defaultSize)
+            }
         }
 
         val enableButton = Button(this).apply {
@@ -57,6 +137,11 @@ class MainActivity : Activity() {
 
         layout.addView(title)
         layout.addView(description)
+        layout.addView(sizeTitle)
+        layout.addView(sizeValue)
+        layout.addView(seekBar)
+        layout.addView(sizeInfo)
+        layout.addView(resetButton)
         layout.addView(enableButton)
         layout.addView(selectButton)
 

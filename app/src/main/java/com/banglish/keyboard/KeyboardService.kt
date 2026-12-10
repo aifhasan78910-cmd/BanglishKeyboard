@@ -5,7 +5,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.view.View
 import android.view.Gravity
-import android.view.inputmethod.InputConnection
+import android.content.Context
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,8 +15,26 @@ class KeyboardService : InputMethodService() {
 
     private var currentText = ""
     private var englishMode = false
+    private var sizeScale = 1f
+
     private lateinit var root: LinearLayout
     private lateinit var suggestionRow: LinearLayout
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun loadKeyboardSize() {
+        val prefs = getSharedPreferences(
+            "keyboard_settings",
+            Context.MODE_PRIVATE
+        )
+
+        val height = prefs.getInt("keyboard_height", 270)
+            .coerceIn(200, 420)
+
+        sizeScale = height / 270f
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -24,9 +42,16 @@ class KeyboardService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
+        loadKeyboardSize()
+
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(3, 5, 3, 5)
+            setPadding(
+                dp((3 * sizeScale).toInt()),
+                dp((4 * sizeScale).toInt()),
+                dp((3 * sizeScale).toInt()),
+                dp((4 * sizeScale).toInt())
+            )
             setBackgroundColor(Color.rgb(225, 230, 238))
         }
 
@@ -35,7 +60,14 @@ class KeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
         }
 
-        root.addView(suggestionRow)
+        root.addView(
+            suggestionRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp((42 * sizeScale).toInt())
+            )
+        )
+
         addKeyboardRow(listOf("q","w","e","r","t","y","u","i","o","p"))
         addKeyboardRow(listOf("a","s","d","f","g","h","j","k","l"))
         addKeyboardRow(listOf("⇧","z","x","c","v","b","n","m","⌫"))
@@ -51,27 +83,62 @@ class KeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
         }
 
+        val keyHeight = (50 * sizeScale).toInt()
+        val rowHeight = (54 * sizeScale).toInt()
+
         for (key in keys) {
             val button = Button(this).apply {
                 text = key
-                textSize = if (key.length > 1) 12f else 18f
+
+                textSize = when {
+                    key == "space" -> 13f * sizeScale
+                    key.length > 1 -> 12f * sizeScale
+                    else -> 19f * sizeScale
+                }
+
                 isAllCaps = false
+                minHeight = 0
+                minWidth = 0
+                minimumHeight = 0
+                minimumWidth = 0
+
                 setPadding(0, 0, 0, 0)
                 setTextColor(Color.BLACK)
-                setOnClickListener { handleKey(key) }
+                setOnClickListener {
+                    handleKey(key)
+                }
             }
 
-            val weight = if (key == "space") 4f else 1f
+            val weight = when (key) {
+                "space" -> 3.5f
+                "English", "বাংলা" -> 1.5f
+                "123", "🌐", "↵", "⇧", "⌫" -> 1.1f
+                else -> 1f
+            }
+
             val params = LinearLayout.LayoutParams(
                 0,
-                if (key == "space") 48 else 48,
+                dp(keyHeight),
                 weight
             )
-            params.setMargins(2, 2, 2, 2)
+
+            params.setMargins(
+                dp((2 * sizeScale).toInt()),
+                dp((2 * sizeScale).toInt()),
+                dp((2 * sizeScale).toInt()),
+                dp((2 * sizeScale).toInt())
+            )
+
             row.addView(button, params)
         }
 
-        root.addView(row)
+        root.addView(
+            row,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(rowHeight)
+            )
+        )
     }
 
     private fun handleKey(key: String) {
@@ -85,6 +152,7 @@ class KeyboardService : InputMethodService() {
                 } else {
                     connection.deleteSurroundingText(1, 0)
                 }
+
                 updateSuggestions()
             }
 
@@ -92,13 +160,16 @@ class KeyboardService : InputMethodService() {
                 if (englishMode) {
                     connection.commitText(" ", 1)
                 } else {
-                    val suggestions = DictionaryManager.getBanglaSuggestions(currentText)
+                    val suggestions =
+                        DictionaryManager.getBanglaSuggestions(currentText)
+
                     if (suggestions.isNotEmpty()) {
                         connection.commitText(suggestions.first() + " ", 1)
                     } else {
                         connection.commitText(currentText + " ", 1)
                     }
                 }
+
                 currentText = ""
                 updateSuggestions()
             }
@@ -108,6 +179,7 @@ class KeyboardService : InputMethodService() {
                     connection.commitText(currentText, 1)
                     currentText = ""
                 }
+
                 connection.commitText("\n", 1)
                 updateSuggestions()
             }
@@ -140,12 +212,14 @@ class KeyboardService : InputMethodService() {
 
             else -> {
                 currentText += key
+
                 if (englishMode) {
                     connection.commitText(key, 1)
                     currentText = ""
                 } else {
                     connection.setComposingText(currentText, 1)
                 }
+
                 updateSuggestions()
             }
         }
@@ -164,31 +238,49 @@ class KeyboardService : InputMethodService() {
 
         if (candidates.isEmpty()) {
             val label = TextView(this).apply {
-                text = if (englishMode) "English mode" else "Banglish লিখুন"
-                textSize = 14f
+                text = if (englishMode) {
+                    "English mode"
+                } else {
+                    "Banglish লিখুন"
+                }
+
+                textSize = 15f * sizeScale
                 gravity = Gravity.CENTER
                 setTextColor(Color.DKGRAY)
-                setPadding(8, 8, 8, 8)
+                setPadding(dp(8), 0, dp(8), 0)
             }
-            suggestionRow.addView(label)
+
+            suggestionRow.addView(
+                label,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
+            )
         } else {
             for (word in candidates.take(4)) {
                 val candidate = TextView(this).apply {
                     text = word
-                    textSize = 19f
+                    textSize = 20f * sizeScale
                     typeface = Typeface.DEFAULT
                     gravity = Gravity.CENTER
                     setTextColor(Color.BLACK)
-                    setPadding(12, 8, 12, 8)
+                    setPadding(dp(8), 0, dp(8), 0)
+
                     setOnClickListener {
                         currentInputConnection?.commitText(word, 1)
                         currentText = ""
                         updateSuggestions()
                     }
                 }
+
                 suggestionRow.addView(
                     candidate,
-                    LinearLayout.LayoutParams(0, 48, 1f)
+                    LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        1f
+                    )
                 )
             }
         }
