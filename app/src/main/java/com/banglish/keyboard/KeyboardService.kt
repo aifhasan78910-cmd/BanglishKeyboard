@@ -175,13 +175,26 @@ class KeyboardService : InputMethodService() {
                 
                     view?.evaluateJavascript(
                         """(function(){
-                            return JSON.stringify({
-                                readyState: document.readyState,
-                                keyboardFound: !!document.getElementById('keyboard'),
-                                keyCount: document.querySelectorAll('.key').length,
-                                bodyHeight: document.body ? document.body.scrollHeight : 0
-                            });
-                        })()"""
+    const k = document.getElementById('keyboard');
+    const first = k ? k.querySelector('.key:not(.hidden-layout)') : null;
+    const r = k ? k.getBoundingClientRect() : null;
+    const f = first ? first.getBoundingClientRect() : null;
+    return JSON.stringify({
+        viewport: [innerWidth, innerHeight],
+        screen: [document.documentElement.clientWidth, document.documentElement.clientHeight],
+        keyboard: k ? {
+            width: r.width,
+            height: r.height,
+            top: r.top,
+            bottom: r.bottom,
+            display: getComputedStyle(k).display,
+            visibility: getComputedStyle(k).visibility
+        } : null,
+        visibleKeys: document.querySelectorAll('.key:not(.hidden-layout)').length,
+        firstKey: f ? [f.left, f.top, f.width, f.height] : null,
+        bodyHeight: document.body.scrollHeight
+    });
+})()"""
                     ) { result ->
                         Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
                         diagnosticView.text = "DOM CHECK: $result"
