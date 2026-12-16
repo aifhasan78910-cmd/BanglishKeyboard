@@ -18,6 +18,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.TextView
 import org.json.JSONArray
 import kotlin.math.ceil
 
@@ -104,6 +105,14 @@ class KeyboardService : InputMethodService() {
             )
         }
 
+        val diagnosticView = TextView(this).apply {
+            text = "BANGLISH DIAGNOSTIC: WebView starting..."
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.DKGRAY)
+            textSize = 12f
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+
         val browser = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
 
@@ -175,6 +184,7 @@ class KeyboardService : InputMethodService() {
                         })()"""
                     ) { result ->
                         Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
+                        diagnosticView.text = "DOM CHECK: $result"
                     }
                 }
 
@@ -208,7 +218,15 @@ class KeyboardService : InputMethodService() {
             )
         )
 
-        browser.bringToFront()
+        container.addView(
+            diagnosticView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP
+            )
+        )
+        diagnosticView.bringToFront()
 
         return container
     }
