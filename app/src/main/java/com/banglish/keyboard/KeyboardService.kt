@@ -12,6 +12,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputConnection
 import android.webkit.JavascriptInterface
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -119,7 +121,17 @@ class KeyboardService : InputMethodService() {
                 "AndroidImeBridge"
             )
 
-            webViewClient = object : WebViewClient() {
+            webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                Log.e(
+                    diagnosticTag,
+                    "JS CONSOLE: ${message.message()} | LINE=${message.lineNumber()} | SOURCE=${message.sourceId()} | LEVEL=${message.messageLevel()}"
+                )
+                return true
+            }
+        }
+
+        webViewClient = object : WebViewClient() {
 
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
@@ -151,6 +163,19 @@ class KeyboardService : InputMethodService() {
                         diagnosticTag,
                         "WEBVIEW page finished: $url"
                     )
+                
+                    view?.evaluateJavascript(
+                        """(function(){
+                            return JSON.stringify({
+                                readyState: document.readyState,
+                                keyboardFound: !!document.getElementById('keyboard'),
+                                keyCount: document.querySelectorAll('.key').length,
+                                bodyHeight: document.body ? document.body.scrollHeight : 0
+                            });
+                        })()"""
+                    ) { result ->
+                        Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
+                    }
                 }
 
                 override fun onReceivedError(
