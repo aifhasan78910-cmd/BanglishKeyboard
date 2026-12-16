@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Banglish Keyboard</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;overflow:hidden;font-family:Arial,sans-serif}
+/* সাজেশন লেয়ার: ইঞ্জিন পরে যুক্ত হবে */
+#suggestionLayer{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;padding:5px 6px;background:#292929;z-index:20}
+#translateButton{flex:0 0 38px;height:34px;border:1px solid #666;border-radius:5px;background:#222;color:#fff;font-size:15px}
+#voiceButton{
+flex:0 0 38px;
+height:34px;
+border:1px solid #666;
+border-radius:5px;
+background:#222;
+color:#fff;
+font-size:15px
+}
+#suggestionSlots{flex:1;min-width:0;display:flex;gap:5px;height:34px}
+.suggestion-slot{flex:1;min-width:0;border:0;border-radius:4px;background:#171717;color:#fff;overflow:hidden;font-size:13px}
+
+/* কিবোর্ডের নিচে ফাঁকা স্পেসার */
+#keyboardSpacer{position:fixed;left:0;right:0;bottom:0;height:30px;padding-bottom:env(safe-area-inset-bottom, 0px);background:#000;z-index:5;pointer-events:none}
+
+.keyboard{
+position:fixed;
+bottom:30px;
+left:0;
+width:100%;
+aspect-ratio:1080/874;
+background:linear-gradient(#292929,#101010);
+overflow:visible
+}
+
+.key{
+position:absolute;
+display:flex;
+align-items:center;
+justify-content:center;
+border:0;
+border-radius:2px;
+background:transparent;
+color:transparent;
+padding:0;
+margin:0;
+font-size:0;
+box-shadow:none;
+overflow:hidden;
+touch-action:none;
+user-select:none
+}
+
+.key img{
+position:absolute;
+inset:0;
+width:100%;
+height:100%;
+object-fit:fill;
+display:block;
+pointer-events:none;
+background:transparent;
+border-radius:inherit
+}
+
+.key.no-image{
+background:linear-gradient(#606060,#494949);
+border:1px solid #303030;
+border-radius:5px;
+color:white;
+font-size:clamp(20px,4.7vw,43px);
+box-shadow:0 2px 2px #080808
+}
+
+.key.no-image:active{background:#777}
+.key.hidden-layout{display:none!important}
+
+.key.pressed-highlight img{filter:brightness(1.4)}
+.key.pressed-highlight.no-image{background:#888;filter:brightness(1.2)}
+
+.key-label-overlay{
+position:relative;
+z-index:2;
+color:white;
+font-size:clamp(15px,3.5vw,30px);
+font-weight:bold;
+pointer-events:none
+}
+
+/* Popup Option */
+.popup-option{
+    position:relative;
+    z-index:2;
+    min-width:0;
+    min-height:0;
+    display:block;
+    padding:0;
+    margin:0;
+    border:0;
+    border-radius:0;
+    background:#080808 !important;
+    overflow:hidden;
+    box-sizing:border-box;
+    isolation:isolate;
+}
+
+/* Popup Image */
+.popup-option-image{
+    position:absolute;
+    z-index:3;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:fill;
+    display:block;
+    background:#080808 !important;
+    pointer-events:none;
+}
+
+.popup-option-image{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:fill;
+    display:block;
+    pointer-events:none;
+}
+
+.popup-option.selected{
+    outline:2px solid #1687ff;
+    outline-offset:-2px;
+}
+
+#popup,
+#popup * {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.popup-option:active,
+.popup-option.selected {
+    background: rgba(128, 128, 128, 0.25) !important;
+    filter: brightness(0.85);
+}
+
+.popup-option.selected .popup-option-label{
+display:none !important;
+}
+
+.popup-key-preview{
+padding:0;
+border-radius:5px;
+overflow:hidden;
+pointer-events:none
+}
+
+.popup-key-preview img{
+display:block;
+width:100%;
+height:100%;
+object-fit:fill;
+pointer-events:none
+}
+
+/* Emoji Panel */
+#emojiPanel {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 50;
+    background: linear-gradient(#292929,#101010);
+    padding: 5px;
+    color: white;
+    flex-direction: column;
+    gap: 5px;
+    box-sizing: border-box;
+}
+
+#emojiPanel.active{display:flex}
+
+#emojiHeader{display:none}
+
+#emojiTitle{font-size:17px;font-weight:bold}
+
+#emojiCloseBtn{display:none}
+#emojiBackBtn,#emojiDeleteBtn{
+background:#222;
+color:white;
+border:1px solid #777;
+border-radius:6px;
+padding:7px 12px;
+font-size:16px
+}
+
+/* Category Scroll */
+#emojiCategories{
+width:100%;
+height:42px;
+flex-shrink:0;
+overflow-x:auto;
+overflow-y:hidden;
+scrollbar-width:none;
+padding:0;
+background:#000;
+touch-action:pan-x
+}
+
+#emojiCategories::-webkit-scrollbar{display:none}
+
+#emojiCategoryTrack{
+position:relative;
+width:max-content;
+min-width:100%;
+height:42px;
+overflow:visible;
+background:#000
+}
+
+.emoji-category{
+position:absolute;
+display:flex;
+align-items:center;
+justify-content:center;
+padding:0;
+margin:0;
+border:0;
+border-radius:0;
+background:#000;
+overflow:hidden;
+opacity:.72
+}
+
+.emoji-category img{
+width:100%;
+height:100%;
+object-fit:fill;
+display:block;
+pointer-events:none
+}
+
+.emoji-category.active{
+opacity:1;
+filter:brightness(1.25);
+background:#000
+}
+.emoji-category:active{filter:brightness(1.7)}
+
+#emojiGrid{
+flex:1;
+min-height:0;
+overflow-y:auto;
+display:grid;
+grid-template-columns:repeat(9,minmax(0,1fr));
+align-content:start;
+gap:5px;
+padding:3px;
+touch-action:pan-y
+}
+
+.emoji-item{
+min-width:0;
+min-height:42px;
+border:0;
+border-radius:0;
+background:#000;
+color:white;
+font-size:clamp(21px,6vw,31px);
+touch-action:pan-y
+}
+.emoji-item:active{background:#444}
+
+.emoji-bottom{
+display:flex;
+justify-content:space-between;
+gap:6px;
+flex-shrink:0
+}
+
+/* Translation Button Image */
+#translateButton img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    pointer-events: none;
+}
+
+/* Voice Button Image */
+#voiceButton img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    pointer-events: none;
+}
+
+/* Translation Button */
+#translateButton {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+    box-sizing: border-box;
+
+    transform: translate(
+        var(--translate-position, 0px),
+        var(--translate-vertical, 0px)
+    );
+}
+
+/* Voice Button */
+#voiceButton {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+    box-sizing: border-box;
+
+    transform: translate(
+        var(--voice-position, 0px),
+        var(--voice-vertical, 0px)
+    );
+}
+
+#translateButton.auto-translation-on {
+    border: 2px solid #35c979 !important;
+    box-shadow: 0 0 7px rgba(53, 201, 121, .65);
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="suggestionLayer">
+    <div id="suggestionSlots"></div>
+</div>
+
+<div class="keyboard" id="keyboard">
+
+    <button id="translateButton" type="button" title="অনুবাদ">
+        <img src="images/translate.png" alt="অনুবাদ">
+    </button>
+
+    <button id="voiceButton" type="button" title="ভয়েস">
+        <img src="images/voice.png" alt="ভয়েস">
+    </button>
+
+    <div id="emojiPanel">
+        <div id="emojiHeader">
+            <span id="emojiTitle"></span>
+            <button id="emojiCloseBtn">✕</button>
+        </div>
+
+        <div id="emojiCategories">
+            <div id="emojiCategoryTrack"></div>
+        </div>
+
+        <div id="emojiGrid"></div>
+
+        <div class="emoji-bottom">
+            <button id="emojiBackBtn">ABC</button>
+            <button id="emojiDeleteBtn">Delete</button>
+        </div>
+    </div>
+
+</div>
+
+<div id="keyboardSpacer" aria-hidden="true"></div>
+<div id="popup"></div>
+
+<script>
+
+
+
+/* বাংলা Voice Recognition */
+
+const voiceButton = document.getElementById("voiceButton");
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition = null;
+let isVoiceActive = false;
+
+if (voiceButton) {
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+
+        alert("Chrome Microphone API পাওয়া যায়নি।");
+
+    } else if (!SpeechRecognition) {
+
+        alert("Chrome Speech Recognition সমর্থন করছে না।");
+
+    } else {
+
+        recognition = new SpeechRecognition();
+
+        recognition.lang = "bn-BD";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+            isVoiceActive = true;
+            voiceButton.textContent = "🔴";
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+
+            if (transcript) {
+                typeText(transcript);
+            }
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Voice Error:", event.error);
+            isVoiceActive = false;
+            voiceButton.textContent = "🎙";
+        };
+
+        recognition.onend = () => {
+            isVoiceActive = false;
+            voiceButton.textContent = "🎙";
+        };
+
+        voiceButton.addEventListener("click", async () => {
+
+            if (isVoiceActive) {
+                recognition.stop();
+                return;
+            }
+
+            try {
+                const stream =
+                    await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
+
+                stream.getTracks().forEach(track => track.stop());
+
+                recognition.start();
+
+            } catch (error) {
+                console.error("Microphone Error:", error);
+
+                alert("Microphone Error: " + error.message);
+            }
+
+        });
+    }
+}
+
+
+/* বাংলা Voice Recognition */
+
+// আপনার আগের Voice Recognition কোড
+// এখানে কোনো পরিবর্তন করবেন না
+
+
+/* Keyboard Debug Test */
+window.addEventListener("load",()=>{
+    console.log("PAGE LOADED");
+
+    console.log(
+        "Keyboard:",
+        document.getElementById("keyboard")
+    );
+
+    console.log(
+        "Key buttons:",
+        document.querySelectorAll(".key").length
+    );
+});
+
+
+const IMAGE_FOLDER="images/";
+
+const keyboard=document.getElementById("keyboard");
+const popup=document.getElementById("popup");
+const suggestionSlots=document.getElementById("suggestionSlots");
+const translateButton=document.getElementById("translateButton");
+
+function refreshNativeSuggestions(){
+    if(!suggestionSlots || !window.AndroidImeBridge) return;
+
+    let items=[];
+    try{
+        items=JSON.parse(
+            AndroidImeBridge.getSuggestions(currentLanguage) || "[]"
+        );
+    }catch(error){
+        console.error("Suggestion error:",error);
+    }
+
+    suggestionSlots.innerHTML="";
+
+    items.slice(0,3).forEach(word=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="suggestion-slot";
+        button.textContent=word;
+
+        button.addEventListener("click",()=>{
+            AndroidImeBridge.selectSuggestion(
+                String(word),
+                currentLanguage
+            );
+            setTimeout(refreshNativeSuggestions,60);
+        });
+
+        suggestionSlots.appendChild(button);
+    });
+}
+
+window.setNativeConvertState=function(enabled){
+    window.nativeConvertEnabled=!!enabled;
+
+    if(translateButton){
+        translateButton.classList.toggle(
+            "auto-translation-on",
+            window.nativeConvertEnabled
+        );
+
+        translateButton.setAttribute(
+            "aria-pressed",
+            String(window.nativeConvertEnabled)
+        );
+    }
+
+    refreshNativeSuggestions();
+};
+
+if(translateButton){
+    translateButton.addEventListener("click",()=>{
+        if(window.AndroidImeBridge){
+            AndroidImeBridge.toggleAutoTranslation();
+        }
+    });
+}
+
+if(window.AndroidImeBridge){
+    window.setNativeConvertState(
+        AndroidImeBridge.getAutoTranslationState()
+    );
+}
+
+/* Emoji Elements */
+const emojiPanel=document.getElementById("emojiPanel");
+const emojiCategoriesBox=document.getElementById("emojiCategories");
+const emojiCategoryTrack=document.getElementById("emojiCategoryTrack");
+const emojiGrid=document.getElementById("emojiGrid");
+const emojiTitle=document.getElementById("emojiTitle");
+const emojiCloseBtn=document.getElementById("emojiCloseBtn");
+const emojiBackBtn=document.getElementById("emojiBackBtn");
+const emojiDeleteBtn=document.getElementById("emojiDeleteBtn");
+
+/* Emoji Data */
+const defaultEmojiCategories=[
+{
+name:"",
+emojis:"🙂 🙃 🥲 😊 😀 😃 😄 😁 😆 😅 🤣 😂 🫠 😉 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬"
+},
+{
+name:"",
+emojis:"💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍"
+},
+{
+name:"",
+emojis:"😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤"
+},
+{
+name:"",
+emojis:"👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳"
+},
+{
+name:"",
+emojis:"💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦"
+},
+{
+name:"",
+emojis:"👶 🧒 👦 👧 🧑 👨 🧔 🧔‍♂️ 🧔‍♀️ 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 🧑‍🦰 👩‍🦱 🧑‍🦱 👩‍🦳 🧑‍🦳 👩‍🦲 🧑‍🦲 👱‍♀️ 👱‍♂️ 🧓 👴 👵"
+},
+{
+name:"",
+emojis:"🙍‍♂️ 🙍‍♀️ 🙎‍♂️ 🙎‍♀️ 🙅‍♂️ 🙅‍♀️ 🙆‍♂️ 🙆‍♀️ 💁‍♂️ 💁‍♀️ 🙋‍♂️ 🙋‍♀️ 🧏 🧏‍♂️ 🧏‍♀️ 🙇‍♂️ 🙇‍♀️ 🤦‍♂️ 🤦‍♀️ 🤷‍♂️ 🤷‍♀️ 💆‍♂️ 💆‍♀️ 💇‍♂️ 💇‍♀️"
+},
+{
+name:"",
+emojis:"🧑‍⚕️ 👨‍⚕️ 👩‍⚕️ 🧑‍🎓 👨‍🎓 👩‍🎓 🧑‍🏫 👨‍🏫 👩‍🏫 🧑‍⚖️ 👨‍⚖️ 👩‍⚖️ 🧑‍🌾 👨‍🌾 👩‍🌾 🧑‍🍳 👨‍🍳 👩‍🍳 🧑‍🔧 👨‍🔧 👩‍🔧 🧑‍🏭 👨‍🏭 👩‍🏭 🧑‍💼 👨‍💼 👩‍💼 🧑‍🔬 👨‍🔬 👩‍🔬 🧑‍💻 👨‍💻 👩‍💻 🧑‍🎤 👨‍🎤 👩‍🎤 🧑‍🎨 👨‍🎨 👩‍🎨 🧑‍✈️ 👨‍✈️ 👩‍✈️ 🧑‍🚀 👨‍🚀 👩‍🚀 🧑‍🚒 👨‍🚒 👩‍🚒"
+},
+{
+name:"",
+emojis:"👮‍♂️ 👮‍♀️ 🕵️‍♂️ 🕵️‍♀️ 💂‍♂️ 💂‍♀️ 🥷 👷‍♂️ 👷‍♀️ 🫅 🤴 👸 👳‍♂️ 👳‍♀️ 👲 🧕 🤵 🤵‍♂️ 🤵‍♀️ 👰 👰‍♂️ 👰‍♀️ 🤰 🫃 🫄 🤱 👩‍🍼 👨‍🍼 🧑‍🍼 👼 🎅 🤶 🧑‍🎄 🦸 🦸‍♂️ 🦸‍♀️ 🦹 🦹‍♂️ 🦹‍♀️ 🧙‍♂️ 🧙‍♀️ 🧚‍♂️ 🧚‍♀️ 🧛‍♂️ 🧛‍♀️ 🧜‍♂️ 🧜‍♀️ 🧝‍♂️ 🧝‍♀️ 🧞‍♂️ 🧞‍♀️ 🧟‍♂️ 🧟‍♀️ 🧌"
+},
+{
+name:"",
+emojis:"🚶‍♂️ 🚶‍♀️ 🧍 🧍‍  🧍‍♀️ 🧎 🧎‍♂️ 🧎‍♀️ 🧑‍🦯 👨‍🦯 👩‍🦯 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽 🏃‍♂️ 🏃‍♀️ 💃"
+}
+];
+
+const emojiCategoryImages=[
+"emoji-smile.png",
+"emoji-love.png",
+"emoji-symbol.png",
+"emoji-hand.png",
+"emoji-body.png",
+"emoji-people.png",
+"emoji-pose.png",
+"emoji-job.png",
+"emoji-character.png",
+"emoji-walk.png"
+];
+
+let emojiCategories=defaultEmojiCategories.map((category,index)=>({
+x:35+(index*35),
+y:0,
+w:42,
+h:42,
+t:category.name,
+image:emojiCategoryImages[index],
+emojis:category.emojis
+}));
+
+/* Recent Emojis */
+let recentEmojis=[];
+
+emojiCategories.unshift({
+x:0,
+y:5,
+w:25,
+h:25,
+t:"",
+image:"emoji-recent.png",
+emojis:"",
+isRecent:true
+});
+
+let selectedEmojiCategory=0;
+let emojiReturnState=null;
+
+function getEmojiList(category){
+return String(category.emojis||"").split(/\s+/).filter(Boolean);
+}
+
+/* Keyboard States */
+let currentLanguage="bn";
+let bengaliAlternate=false;
+let englishShift=false;
+let currentMode="letters";
+
+let deleteInterval=null;
+let deleteDelayTimer=null;
+let deleteRepeating=false;
+let previousLanguage="bn";
+let previousBengaliAlternate=false;
+let previousEnglishShift=false;
+/* Temporary Shift Layout */
+let temporaryShiftReturnState = null;
+let numberLayoutLanguage="bn";
+let symbolLayoutLanguage="bn";
+
+let pointerActive=false;
+let longPressed=false;
+let moved=false;
+let suppressClick=false;
+
+let startX=0;
+let startY=0;
+let currentX=0;
+let currentY=0;
+let pressTimer=null;
+
+let activeAlternatives=[];
+let selectedAlternativeIndex=0;
+
+const LONG_PRESS_TIME=450;
+
+/* বাংলা প্রথম লেআউট */
+const keys=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"ঙ",a:"ং",image:"key-1.png",altImages:["thwo-1.png"]},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"য",a:"য়",image:"key-2.png",altImages:["01_য়.png"]},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"ড",a:"ঢ",image:"key-3.png",altImages:["thwo-3.png"]},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"প",a:"ফ",image:"key-4.png",altImages:["thwo-4.png"]},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"ট",a:"ঠ",image:"key-5.png",altImages:["thwo-5.png"]},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"চ",a:"ছ",image:"key-6.png",altImages:["thwo-6.png"]},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"জ",a:"ঝ",image:"key-7.png",altImages:["thwo-7.png"]},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"হ",a:"ঞ",image:"key-8.png",altImages:["thwo-8.png"]},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"গ",a:"ঘ",image:"key-9.png",altImages:["thwo-9.png"]},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"ড়",a:"ঢ়",image:"key-10.png",altImages:["thwo-10.png"]},
+
+{x:5.74,y:37.50,w:8.43,h:18.88,t:"ৃ",a:"ঐ",image:"key-11.png",altImages:["02_ঐ.png"]},
+{x:15.74,y:37.50,w:8.43,h:18.88,t:"ু",a:"উ",image:"key-12.png",altImages:["03_উ.png"]},
+{x:25.74,y:37.50,w:8.43,h:18.88,t:"ি",a:"ই",image:"key-13.png",altImages:["04_ই.png"]},
+{x:35.74,y:37.50,w:8.43,h:18.88,t:"ব",a:"ভ",image:"key-14.png",altImages:["thwo-14.png"]},
+{x:45.74,y:37.50,w:8.43,h:18.88,t:"্",a:"়",image:"key-15.png",altImages:["05_nukta.png"]},
+{x:55.74,y:37.50,w:8.43,h:18.88,t:"া",a:"আ",image:"key-16.png",altImages:["06_আ.png"]},
+{x:65.74,y:37.50,w:8.43,h:18.88,t:"ক",a:"খ",image:"key-17.png",altImages:["thwo-17.png"]},
+{x:75.74,y:37.50,w:8.43,h:18.88,t:"ত",a:"ৎ",image:"key-18.png",altImages:["07_ৎ.png"]},
+{x:85.74,y:37.50,w:8.43,h:18.88,t:"দ",a:"ধ",image:"key-19.png",altImages:["thwo-19.png"]},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"key-200.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"ঁ",a:"ঃ",image:"key-21.png",altImages:["thwo-21.png"]},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"ো",a:"ও",image:"key-220.png",altImages:["08_ও.png"]},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"ে",a:"এ",image:"key-22.png",altImages:["09_এ.png"]},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"র",a:"ল",image:"key-23.png",altImages:["10_ল.png"]},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"ন",a:"ণ",image:"key-24.png",altImages:[""]},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"স",a:"ষ",image:"key-25.png",altImages:[""]},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"ম",a:"শ",image:"key-26.png",altImages:[""]},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"key-27.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"?১২৩",special:"number",image:"key-29.png"},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"key-100.png"},
+{x:25.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"key-31.png"},
+{x:35.74,y:79.86,w:28.43,h:18.88,t:"জাতীয়",special:"space",image:"key-322.png"},
+{x:65.74,y:79.86,w:8.43,h:18.88,t:"।",special:"dari",image:"key-33.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:"☺",special:"emoji",image:"key-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"key-35.png"}
+];
+
+/* বাংলা দ্বিতীয় লেআউট */
+const alternateKeys=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"ং",image:"thwo-1.png"},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"্য",image:"thwo-2.png"},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"ঢ",image:"thwo-3.png"},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"ফ",image:"thwo-4.png"},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"ঠ",image:"thwo-5.png"},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"ছ",image:"thwo-6.png"},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"ঝ",image:"thwo-7.png"},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"ঞ",image:"thwo-8.png"},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"ঘ",image:"thwo-9.png"},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"ঢ়",image:"thwo-10.png"},
+
+{x:5.74,y:37.50,w:8.43,h:18.88,t:"ঋ",image:"thwo-11.png"},
+{x:15.74,y:37.50,w:8.43,h:18.88,t:"ূ",a:"ঊ",image:"thwo-12.png",altImages:["11_ঊ.png"]},
+{x:25.74,y:37.50,w:8.43,h:18.88,t:"ী",a:"ঈ",image:"thwo-13.png",altImages:["12_ঈ.png"]},
+{x:35.74,y:37.50,w:8.43,h:18.88,t:"ভ",image:"thwo-14.png"},
+{x:45.74,y:37.50,w:8.43,h:18.88,t:"র্",image:"thwo-15.png"},
+{x:55.74,y:37.50,w:8.43,h:18.88,t:"অ",image:"thwo-16.png"},
+{x:65.74,y:37.50,w:8.43,h:18.88,t:"খ",image:"thwo-17.png"},
+{x:75.74,y:37.50,w:8.43,h:18.88,t:"থ",image:"thwo-18.png"},
+{x:85.74,y:37.50,w:8.43,h:18.88,t:"ধ",image:"thwo-19.png"},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"ঃ",image:"thwo-21.png"},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"ৌ",a:"ঔ",image:"thwo-220.png",altImages:["13_ঔ.png"]},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"ৈ",a:"ঐ",image:"thwo-22.png",altImages:["02_ঐ.png"]},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"্র",image:"thwo-23.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"ণ",image:"thwo-24.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"ষ",image:"thwo-25.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"শ",image:"thwo-26.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"?১২৩",special:"number",image:"thwo-29.png"},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"thwo-100.png"},
+{x:25.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
+{x:35.74,y:79.86,w:28.43,h:18.88,t:"জাতীয়",special:"space",image:"thwo-322.png"},
+{x:65.74,y:79.86,w:8.43,h:18.88,t:"।",special:"dari",image:"thwo-33.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:"☺",special:"emoji",image:"thwo-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"thwo-35.png"}
+];
+/* ইংরেজি ছোট হাতের লেআউট */
+const englishKeys=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"q",a:"1",image:"english-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"w",a:"2",image:"english-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"e",a:"3",image:"english-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"r",a:"4",image:"english-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"t",a:"5",image:"english-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"y",a:"6",image:"english-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"u",a:"7",image:"english-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"i",a:"8",image:"english-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"o",a:"9",image:"english-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"p",a:"0",image:"english-10.png",altImages:["number-en-10.png"]},
+
+{x:5.74,y:37.50,w:8.43,h:18.88,t:"a",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"english-11.png",altImages:[""]},
+{x:15.74,y:37.50,w:8.43,h:18.88,t:"s",alts:["#","ß","$","š","ś"],image:"english-12.png"},
+{x:25.74,y:37.50,w:8.43,h:18.88,t:"d",alts:["&","|"],image:"english-13.png"},
+{x:35.74,y:37.50,w:8.43,h:18.88,t:"f",alts:["","^"],image:"english-14.png"},
+{x:45.74,y:37.50,w:8.43,h:18.88,t:"g",alts:["-","_","~"],image:"english-15.png"},
+{x:55.74,y:37.50,w:8.43,h:18.88,t:"h",a:"!",image:"english-16.png"},
+{x:65.74,y:37.50,w:8.43,h:18.88,t:"j",a:"?",image:"english-17.png"},
+{x:75.74,y:37.50,w:8.43,h:18.88,t:"k",alts:["(","{","["],image:"english-18.png"},
+{x:85.74,y:37.50,w:8.43,h:18.88,t:"l",alts:[")","}","]"],image:"english-19.png"},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"english-20.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"z",alts:['"',"❝","❞"],image:"english-21.png"},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"x",a:"X",image:"english-22.png"},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"c",a:"C",image:"english-23.png"},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"v",a:"V",image:"english-24.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"b",alts:["'","`"],image:"english-25.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"n",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"english-26.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"m",alts:["/",'"'],image:"english-27.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"?123",special:"number",image:"english-29.png"},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"english-30.png"},
+{x:25.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"english-31.png"},
+{x:35.74,y:79.86,w:28.43,h:18.88,t:" ",special:"space",image:"english-32.png"},
+{x:65.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:"☺",special:"emoji",image:"english-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"english-35.png"}
+];
+
+/* ইংরেজি বড় হাতের লেআউট */
+const englishUpperKeys=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"Q",a:"1",image:"englishUpper-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"W",a:"2",image:"englishUpper-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"E",a:"3",image:"englishUpper-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"R",a:"4",image:"englishUpper-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"T",a:"5",image:"englishUpper-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"Y",a:"6",image:"englishUpper-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"U",a:"7",image:"englishUpper-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"I",a:"8",image:"englishUpper-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"O",a:"9",image:"englishUpper-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"P",a:"0",image:"englishUpper-10.png",altImages:["number-en-10.png"]},
+
+{x:5.74,y:37.50,w:8.43,h:18.88,t:"A",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"englishUpper-11.png"},
+{x:15.74,y:37.50,w:8.43,h:18.88,t:"S",alts:["#","ß","$","š","ś"],image:"englishUpper-12.png"},
+{x:25.74,y:37.50,w:8.43,h:18.88,t:"D",alts:["&","|"],image:"englishUpper-13.png"},
+{x:35.74,y:37.50,w:8.43,h:18.88,t:"F",alts:["","^"],image:"englishUpper-14.png"},
+{x:45.74,y:37.50,w:8.43,h:18.88,t:"G",alts:["-","","~"],image:"englishUpper-15.png"},
+{x:55.74,y:37.50,w:8.43,h:18.88,t:"H",a:"!",image:"englishUpper-16.png"},
+{x:65.74,y:37.50,w:8.43,h:18.88,t:"J",a:"?",image:"englishUpper-17.png"},
+{x:75.74,y:37.50,w:8.43,h:18.88,t:"K",alts:["(","{","["],image:"englishUpper-18.png"},
+{x:85.74,y:37.50,w:8.43,h:18.88,t:"L",alts:[")","}","]"],image:"englishUpper-19.png"},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"Z",alts:['"',"❝","❞"],image:"englishUpper-21.png"},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"X",image:"englishUpper-22.png"},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"C",image:"englishUpper-23.png"},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"V",image:"englishUpper-24.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"B",alts:["'","`"],image:"englishUpper-25.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"N",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"englishUpper-26.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"M",alts:["/",'"'],image:"englishUpper-27.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"?123",special:"number",image:"english-29.png"},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"english-30.png"},
+{x:25.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"english-31.png"},
+{x:35.74,y:79.86,w:28.43,h:18.88,t:" ",special:"space",image:"english-32.png"},
+{x:65.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:"☺",special:"emoji",image:"english-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"english-35.png"}
+];
+
+/* বাংলা সংখ্যা লেআউট */
+const numberKeysBn=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"১",a:"1",image:"number-bn-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"২",a:"2",image:"number-bn-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"৩",a:"3",image:"number-bn-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"৪",a:"4",image:"number-bn-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"৫",a:"5",image:"number-bn-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"৬",a:"6",image:"number-bn-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"৭",a:"7",image:"number-bn-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"৮",a:"8",image:"number-bn-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"৯",a:"9",image:"number-bn-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"০",a:"0",image:"number-bn-10.png",altImages:["number-en-10.png"]},
+
+{x:.74,y:37.50,w:8.43,h:18.88,t:"@",image:"number-11.png"},
+{x:10.74,y:37.50,w:8.43,h:18.88,t:"#",image:"number-12.png"},
+{x:20.74,y:37.50,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","27_£.png","28_¥.png","29_₹.png","30_€.png"]},
+{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
+{x:40.74,y:37.50,w:8.43,h:18.88,t:"&",image:"number-15.png"},
+{x:50.74,y:37.50,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
+{x:60.74,y:37.50,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:70.74,y:37.50,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
+{x:80.74,y:37.50,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["38_[.png","39_{.png","40_<.png"]},
+{x:90.74,y:37.50,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_>.png"]},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png"},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png"},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:";",image:"number-26.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"/",image:"number-27.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"?",alts:["𑅃","¿","؟"],image:"number-28.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"symbol-30.png",showLabel:true},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
+{x:25.74,y:79.86,w:48.43,h:18.88,t:" ",special:"space",image:"number-330.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"number-36.png"}
+];
+
+/* ইংরেজি সংখ্যা লেআউট */
+const numberKeysEn=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"1",a:"১",image:"number-en-1.png"},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"2",a:"২",image:"number-en-2.png"},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"3",a:"৩",image:"number-en-3.png"},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"4",a:"৪",image:"number-en-4.png"},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"5",a:"৫",image:"number-en-5.png"},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"6",a:"৬",image:"number-en-6.png"},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"7",a:"৭",image:"number-en-7.png"},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"8",a:"৮",image:"number-en-8.png"},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"9",a:"৯",image:"number-en-9.png"},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"0",a:"০",image:"number-en-10.png"},
+
+{x:.74,y:37.50,w:8.43,h:18.88,t:"@",image:"number-11.png"},
+{x:10.74,y:37.50,w:8.43,h:18.88,t:"#",image:"number-12.png"},
+{x:20.74,y:37.50,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","28_¥.png","27_£.png","30_€.png","29_₹.png"]},
+{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
+{x:40.74,y:37.50,w:8.43,h:18.88,t:"&",image:"number-15.png"},
+{x:50.74,y:37.50,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
+{x:60.74,y:37.50,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:70.74,y:37.50,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
+{x:80.74,y:37.50,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["symbol-19.png","39_{.png","Rohan(1).png"]},
+{x:90.74,y:37.50,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_gt.png"]},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png",altImages:["45_„.png","46_“.png","47_”.png","48_«.png","49_».png","50_❝.png","51_❞.png"]},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png",altImages:["52_‚.png","53_‘.png","54_’.png","55_‹.png","56_›.png"]},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png",altImages:["57_visarga.png"]},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:";",image:"number-26.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"/",image:"number-27.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:"?",alts:["¿","؟"],image:"number-28.png",altImages:["59_¿.png","60_؟.png"]},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"number-en-30.png",showLabel:true},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"number-32.png"},
+{x:25.74,y:79.86,w:48.43,h:18.88,t:" ",special:"space",image:"number-en-33.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"number-36.png"}
+];
+
+/* বাংলা SYMBOL লেআউট */
+const symbolKeysBn=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
+
+{x:.74,y:37.50,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
+{x:10.74,y:37.50,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
+{x:20.74,y:37.50,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
+{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",image:"symbol-14.png"},
+{x:40.74,y:37.50,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
+{x:50.74,y:37.50,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
+{x:60.74,y:37.50,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:70.74,y:37.50,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
+{x:80.74,y:37.50,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
+{x:90.74,y:37.50,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"?১২৩",special:"numberReturn",image:"key-29.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"↔",alts:["র‍্য","‍"],image:"symbol-22.png"},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"symbol-30.png",showLabel:true},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
+{x:25.74,y:79.86,w:48.43,h:18.88,t:" ",special:"space",image:"number-330.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"number-36.png"}
+];
+
+/* ইংরেজি SYMBOL লেআউট */
+const symbolKeysEn=[
+{x:.74,y:14.42,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
+{x:10.74,y:14.42,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
+{x:20.74,y:14.42,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
+{x:30.74,y:14.42,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
+{x:40.74,y:14.42,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
+{x:50.74,y:14.42,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
+{x:60.74,y:14.42,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
+{x:70.74,y:14.42,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
+{x:80.74,y:14.42,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
+{x:90.74,y:14.42,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
+
+{x:.74,y:37.50,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
+{x:10.74,y:37.50,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
+{x:20.74,y:37.50,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
+{x:30.74,y:37.50,w:8.43,h:18.88,t:"℅",image:"symbol-14.png"},
+{x:40.74,y:37.50,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
+{x:50.74,y:37.50,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
+{x:60.74,y:37.50,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:70.74,y:37.50,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
+{x:80.74,y:37.50,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
+{x:90.74,y:37.50,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
+
+{x:.74,y:60.58,w:12.41,h:18.88,t:"?123",special:"numberReturn",image:"english-29.png"},
+{x:15.74,y:60.58,w:8.43,h:18.88,t:"↔",image:"symbol-22.png"},
+{x:25.74,y:60.58,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
+{x:35.74,y:60.58,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
+{x:45.74,y:60.58,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
+{x:55.74,y:60.58,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
+{x:65.74,y:60.58,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
+{x:75.74,y:60.58,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
+{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+
+{x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"number-en-30.png",showLabel:true},
+{x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
+{x:25.74,y:79.86,w:48.43,h:18.88,t:" ",special:"space",image:"number-en-33.png"},
+{x:75.74,y:79.86,w:8.43,h:18.88,t:".",special:"dari",image:"number-34.png"},
+{x:85.74,y:79.86,w:13.52,h:18.88,t:"↵",special:"enter",image:"number-36.png"}
+];
+
+/* বিকল্প অক্ষর সংগ্রহ */
+function getAlternatives(key){
+if(Array.isArray(key.alts)&&key.alts.length){
+return key.alts.filter(value=>value!==undefined);
+}
+if(key.a!==undefined&&key.a!=="")return [key.a];
+return [];
+}
+
+function getKeyText(key){
+return key.t||"";
+}
+/* সব Layout */
+const allLayouts=[
+keys,
+alternateKeys,
+englishKeys,
+englishUpperKeys,
+numberKeysBn,
+numberKeysEn,
+symbolKeysBn,
+symbolKeysEn
+];
+
+
+/* সব Layout-এর Long Press Popup Image Mapping */
+function addPopupImages(layouts) {
+
+    layouts.forEach(layout => {
+
+        layout.forEach(key => {
+
+            let alternatives = [];
+
+            if (Array.isArray(key.alts) && key.alts.length) {
+                alternatives = key.alts.filter(
+                    value => value !== undefined
+                );
+            } else if (key.a !== undefined && key.a !== "") {
+                alternatives = [key.a];
+            }
+
+            if (!alternatives.length) return;
+
+            const originalImage = key.image || "key.png";
+            const baseName = originalImage.replace(/\.[^/.]+$/, "");
+
+            if(!Array.isArray(key.altImages) || key.altImages.length===0){
+
+    key.altImages = alternatives.map((value,index)=>{
+        return `popup-${baseName}-${index+1}.png`;
+    });
+
+}
+            });
+
+        });
+
+}
+
+/* সব Layout-এ Popup Images যুক্ত */
+addPopupImages(allLayouts);
+
+
+/* বিকল্প অক্ষরের জন্য কিবোর্ডের অন্য Layout-এ থাকা ছবি খোঁজা */
+function findAlternativeImage(alternative){
+for(const layout of allLayouts){
+const match=layout.find(item=>item.t===alternative&&item.image);
+if(match)return match.image;
+}
+return null;
+}
+
+/* বিকল্প পপআপ: প্রতিটি বিকল্পের আলাদা PNG */
+
+function showPopup(button, alternatives){
+
+    keyPreviewActive = false;
+    popup.innerHTML = "";
+    popup.classList.remove("popup-key-preview");
+
+    const rect = button.getBoundingClientRect();
+
+    const columns = Math.min(3, alternatives.length);
+    const rows = Math.ceil(alternatives.length / columns);
+
+    const optionWidth = rect.width;
+    const optionHeight = rect.height;
+
+    const gap = 3;
+    const padding = 6;
+
+    const popupWidth = columns * optionWidth + (columns - 1) * gap + padding;
+    const popupHeight = rows * optionHeight + (rows - 1) * gap + padding;
+
+    const left = Math.max(2, Math.min(
+        window.innerWidth - popupWidth - 2,
+        rect.left + (rect.width - popupWidth) / 2
+    ));
+
+    let top = rect.top - popupHeight - 5;
+
+    if(top < 2) top = rect.bottom + 5;
+
+    top = Math.max(2, Math.min(
+        window.innerHeight - popupHeight - 2,
+        top
+    ));
+
+    popup.style.boxSizing = "border-box";
+    popup.style.width = popupWidth + "px";
+    popup.style.height = popupHeight + "px";
+    popup.style.left = left + "px";
+    popup.style.top = top + "px";
+    popup.style.display = "grid";
+    popup.style.gridTemplateColumns = `repeat(${columns}, ${optionWidth}px)`;
+    popup.style.gridAutoRows = optionHeight + "px";
+    popup.style.gap = gap + "px";
+    popup.style.padding = padding / 2 + "px";
+
+    popup.style.border = "none";
+    popup.style.outline = "none";
+    popup.style.boxShadow = "none";
+    popup.style.background = "transparent";
+
+    const key = button._keyData || {};
+
+    alternatives.forEach((alternative, index) => {
+
+        const option = document.createElement("div");
+        option.className = "popup-option";
+
+        const imageName =
+            Array.isArray(key.altImages) && key.altImages[index]
+                ? key.altImages[index]
+                : findAlternativeImage(alternative);
+
+        if(imageName){
+
+            const img = document.createElement("img");
+
+            img.className = "popup-option-image";
+            img.src = IMAGE_FOLDER + imageName;
+            img.alt = "";
+            img.draggable = false;
+
+            img.onerror = function(){
+                img.remove();
+                option.textContent = alternative;
+            };
+
+            option.appendChild(img);
+
+        }else{
+
+            option.textContent = alternative;
+
+        }
+
+        if(index === selectedAlternativeIndex){
+            option.classList.add("selected");
+        }
+
+        popup.appendChild(option);
+
+    });
+
+}
+
+
+/* Popup Images Preload System */
+const popupImageCache = new Map();
+
+function preloadPopupImages(){
+
+    allLayouts.forEach(layout=>{
+
+        layout.forEach(key=>{
+
+            if(!Array.isArray(key.altImages)) return;
+
+            key.altImages.forEach(imageName=>{
+
+                if(!imageName) return;
+
+                const imagePath=IMAGE_FOLDER+imageName;
+
+                if(popupImageCache.has(imagePath)) return;
+
+                const img=new Image();
+
+                img.src=imagePath;
+
+                popupImageCache.set(imagePath,img);
+
+            });
+
+        });
+
+    });
+
+}
+
+/* কিবোর্ড চালুর সময় ছবিগুলো আগাম লোড */
+preloadPopupImages();
+
+/* পপআপের বিকল্প নির্বাচন */
+function updatePopupSelection(x,y){
+if(!activeAlternatives.length||keyPreviewActive)return;
+const options=popup.querySelectorAll(".popup-option");
+let found=-1;
+options.forEach((option,index)=>{
+const r=option.getBoundingClientRect();
+if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)found=index;
+});
+if(found<0)return;
+selectedAlternativeIndex=found;
+options.forEach((option,index)=>option.classList.toggle("selected",index===found));
+}
+
+/* পপআপ বন্ধ */
+function hidePopup(){
+keyPreviewActive=false;
+popup.style.display="none";
+popup.innerHTML="";
+popup.classList.remove("popup-key-preview");
+popup.style.gridTemplateColumns="";
+popup.style.gridAutoRows="";
+popup.style.gap="";
+popup.style.padding="";
+}
+
+/* Key Preview */
+let keyPreviewActive=false;
+
+function showKeyPreview(button){
+if(!button)return;
+
+const key=button._keyData;
+
+if(!key||key.special||!key.image)return;
+
+const rect=button.getBoundingClientRect();
+
+popup.innerHTML="";
+popup.style.gridTemplateColumns="";
+popup.style.gridAutoRows="";
+popup.style.gap="";
+popup.style.padding="0";
+popup.classList.add("popup-key-preview");
+
+const img=document.createElement("img");
+img.src=IMAGE_FOLDER+key.image;
+img.alt="";
+img.draggable=false;
+
+img.onerror=()=>{
+hideKeyPreview();
+};
+
+popup.appendChild(img);
+
+popup.style.width=rect.width+"px";
+popup.style.height=rect.height+"px";
+popup.style.left=rect.left+"px";
+popup.style.top=Math.max(0,rect.top-rect.height-5)+"px";
+popup.style.display="flex";
+
+keyPreviewActive=true;
+}
+
+function hideKeyPreview(){
+if(!keyPreviewActive)return;
+
+keyPreviewActive=false;
+popup.style.display="none";
+popup.innerHTML="";
+popup.classList.remove("popup-key-preview");
+}
+
+/* সব Keyboard Button তৈরি */
+function createButtons(list){
+
+list.forEach(key=>{
+
+const button=document.createElement("button");
+
+button.className="key";
+button.style.left=key.x+"%";
+button.style.top=key.y+"%";
+button.style.width=key.w+"%";
+button.style.height=key.h+"%";
+
+const label=document.createElement("span");
+label.textContent=getKeyText(key);
+
+if(key.showLabel){
+label.className="key-label-overlay";
+}
+
+if(key.image){
+
+const img=document.createElement("img");
+img.src=IMAGE_FOLDER+key.image;
+img.alt="";
+img.draggable=false;
+
+img.onerror=()=>{
+img.remove();
+button.classList.add("no-image");
+
+if(!label.parentNode){
+button.appendChild(label);
+}
+};
+
+button.appendChild(img);
+}
+
+if(key.showLabel){
+button.appendChild(label);
+}else if(!key.image){
+button.classList.add("no-image");
+button.appendChild(label);
+}
+
+button._keyData=key;
+keyboard.appendChild(button);
+
+/* Pointer Down */
+button.addEventListener("pointerdown",e=>{
+
+if(e.button!==undefined&&e.button!==0)return;
+
+e.preventDefault();
+
+try{
+button.setPointerCapture(e.pointerId);
+}catch(error){}
+
+pointerActive=true;
+longPressed=false;
+moved=false;
+suppressClick=false;
+
+activeAlternatives=[];
+selectedAlternativeIndex=0;
+
+startX=currentX=e.clientX;
+startY=currentY=e.clientY;
+
+button.classList.add("pressed-highlight");
+
+/* Backspace Auto Repeat */
+if(key.special==="back"){
+startAutoDelete();
+return;
+}
+
+/* সাধারণ কী-এর ছবি Preview */
+if(!key.special){
+showKeyPreview(button);
+}
+
+/* Long Press Alternatives */
+const alternatives=getAlternatives(key);
+
+if(alternatives.length){
+
+clearTimeout(pressTimer);
+
+pressTimer=setTimeout(()=>{
+
+if(!pointerActive||moved)return;
+
+longPressed=true;
+activeAlternatives=alternatives;
+selectedAlternativeIndex=0;
+
+hideKeyPreview();
+showPopup(button,alternatives);
+
+},LONG_PRESS_TIME);
+
+}
+
+});
+
+/* Pointer Move */
+button.addEventListener("pointermove",e=>{
+
+if(!pointerActive)return;
+
+currentX=e.clientX;
+currentY=e.clientY;
+
+const dx=currentX-startX;
+const dy=currentY-startY;
+
+if(Math.abs(dx)>8||Math.abs(dy)>8){
+
+moved=true;
+
+if(!longPressed){
+hideKeyPreview();
+}
+}
+
+if(longPressed){
+updatePopupSelection(currentX,currentY);
+}
+
+});
+
+/* Pointer Up */
+button.addEventListener("pointerup",e=>{
+
+if(!pointerActive)return;
+
+currentX=e.clientX;
+currentY=e.clientY;
+
+clearTimeout(pressTimer);
+pointerActive=false;
+
+button.classList.remove("pressed-highlight");
+hideKeyPreview();
+
+/* Backspace */
+if(key.special==="back"){
+stopAutoDelete();
+suppressClick=true;
+activeAlternatives=[];
+hidePopup();
+return;
+}
+
+const dx=currentX-startX;
+const dy=currentY-startY;
+
+/* Spacebar Swipe */
+if(key.special==="space"&&moved){
+
+suppressClick=true;
+hidePopup();
+
+if(
+Math.abs(dx)>25&&
+Math.abs(dx)>Math.abs(dy)
+){
+setLanguage(currentLanguage==="bn"?"en":"bn");
+}
+
+activeAlternatives=[];
+return;
+}
+
+/* Long Press Alternative নির্বাচন */
+if(longPressed){
+
+suppressClick=true;
+
+const chosen=activeAlternatives[selectedAlternativeIndex];
+
+hidePopup();
+
+if(chosen!==undefined&&chosen!==""){
+typeText(chosen);
+}
+
+activeAlternatives=[];
+longPressed=false;
+
+/* Temporary Shift হলে আগের Layout-এ ফিরে যাবে */
+if(temporaryShiftReturnState){
+restoreTemporaryShiftLayout();
+}
+
+return;
+}
+
+hidePopup();
+
+if(moved){
+suppressClick=true;
+}
+
+activeAlternatives=[];
+
+});
+
+/* Pointer Cancel */
+button.addEventListener("pointercancel",()=>{
+
+pointerActive=false;
+clearTimeout(pressTimer);
+
+button.classList.remove("pressed-highlight");
+
+hideKeyPreview();
+
+if(key.special==="back"){
+stopAutoDelete();
+}
+
+activeAlternatives=[];
+longPressed=false;
+hidePopup();
+
+});
+
+/* Lost Pointer Capture */
+button.addEventListener("lostpointercapture",()=>{
+
+if(!pointerActive)return;
+
+pointerActive=false;
+clearTimeout(pressTimer);
+
+button.classList.remove("pressed-highlight");
+hideKeyPreview();
+
+if(key.special==="back"){
+stopAutoDelete();
+}
+
+activeAlternatives=[];
+longPressed=false;
+hidePopup();
+
+});
+
+/* Key Click */
+button.addEventListener("click",()=>{
+
+if(suppressClick){
+suppressClick=false;
+return;
+}
+
+const wasTemporaryShift =
+temporaryShiftReturnState !== null;
+
+handleKey(key);
+
+if(wasTemporaryShift){
+restoreTemporaryShiftLayout();
+}
+
+});
+
+});
+
+}
+
+/* সব Layout-এর Button তৈরি */
+allLayouts.forEach(createButtons);
+
+/* Temporary Shift: কিবোর্ডের বাইরের জায়গায় Touch */
+document.addEventListener("pointerdown",e=>{
+
+if(!temporaryShiftReturnState)return;
+
+/* কিবোর্ডের বাটনে Touch হলে অপেক্ষা করবে */
+if(keyboard.contains(e.target))return;
+
+/* Alternative Popup-এ Touch হলেও অপেক্ষা করবে */
+if(popup && popup.contains(e.target))return;
+
+/* অন্য জায়গায় Touch হলে আগের Layout ফিরবে */
+restoreTemporaryShiftLayout();
+
+},true);
+
+/* Emoji Skin Tone Variants */
+function getEmojiVariants(emoji){
+
+const variants={
+
+"👍":["👍","👍🏻","👍🏼","👍🏽","👍🏾","👍🏿"],
+"👎":["👎","👎🏻","👎🏼","👎🏽","👎🏾","👎🏿"],
+"👏":["👏","👏🏻","👏🏼","👏🏽","👏🏾","👏🏿"],
+"🙏":["🙏","🙏🏻","🙏🏼","🙏🏽","🙏🏾","🙏🏿"],
+"👋":["👋","👋🏻","👋🏼","👋🏽","👋🏾","👋🏿"],
+"👌":["👌","👌🏻","👌🏼","👌🏽","👌🏾","👌🏿"],
+"✌️":["✌️","✌🏻","✌🏼","✌🏽","✌🏾","✌🏿"],
+"💪":["💪","💪🏻","💪🏼","💪🏽","💪🏾","💪🏿"],
+"🙌":["🙌","🙌🏻","🙌🏼","🙌🏽","🙌🏾","🙌🏿"],
+"🤝":["🤝","🤝🏻","🤝🏼","🤝🏽","🤝🏾","🤝🏿"],
+"🫶":["🫶","🫶🏻","🫶🏼","🫶🏽","🫶🏾","🫶🏿"],
+"🤦‍♂️":["🤦‍♂️","🤦🏻‍♂️","🤦🏼‍♂️","🤦🏽‍♂️","🤦🏾‍♂️","🤦🏿‍♂️"],
+
+};
+
+return variants[emoji]||[emoji];
+}
+
+/* Recent Emoji সংরক্ষণ */
+function recordRecentEmoji(emoji){
+
+if(!emoji)return;
+
+recentEmojis=recentEmojis.filter(item=>item!==emoji);
+recentEmojis.unshift(emoji);
+recentEmojis=recentEmojis.slice(0,30);
+
+const recentCategory=emojiCategories.find(category=>category.isRecent);
+
+if(recentCategory){
+recentCategory.emojis=recentEmojis.join(" ");
+}
+
+if(
+emojiCategories[selectedEmojiCategory]&&
+emojiCategories[selectedEmojiCategory].isRecent
+){
+renderEmojiGrid();
+}
+
+/* ইমোজি পছন্দ হলে Recent-এ সংরক্ষণ */
+}
+
+/* Emoji Category দেখানো */
+function renderEmojiCategories(){
+
+emojiCategoryTrack.innerHTML="";
+
+const trackWidth=Math.max(
+emojiCategoriesBox.clientWidth,
+...emojiCategories.map(category=>category.x+25)
+);
+
+emojiCategoryTrack.style.width=trackWidth+"px";
+emojiCategoryTrack.style.minWidth=trackWidth+"px";
+
+emojiCategories.forEach((category,index)=>{
+
+const button=document.createElement("button");
+
+button.className=
+"emoji-category"+
+(index===selectedEmojiCategory?" active":"");
+
+button.style.position="absolute";
+button.style.left=category.x+"px";
+button.style.top="50%";
+button.style.transform="translateY(-50%)";
+button.style.width="25px";
+button.style.height="25px";
+button.style.minWidth="25px";
+button.style.minHeight="25px";
+button.style.maxWidth="25px";
+button.style.maxHeight="25px";
+button.style.padding="0";
+button.style.boxSizing="border-box";
+button.style.background="#616161";
+button.style.border="0";
+
+const img=document.createElement("img");
+img.src=IMAGE_FOLDER+category.image;
+img.alt="";
+img.draggable=false;
+
+img.onerror=()=>{
+img.style.display="none";
+button.textContent=category.t;
+};
+
+button.appendChild(img);
+
+button.addEventListener("click",()=>{
+
+selectedEmojiCategory=index;
+
+renderEmojiCategories();
+renderEmojiGrid();
+
+});
+
+emojiCategoryTrack.appendChild(button);
+
+});
+
+if(emojiCategories[selectedEmojiCategory]){
+emojiTitle.textContent=emojiCategories[selectedEmojiCategory].t;
+}
+
+}
+
+/* Emoji Grid */
+let activeEmojiPointer=null;
+let emojiLongPressTimer=null;
+
+function renderEmojiGrid(){
+
+emojiGrid.innerHTML="";
+
+const category=emojiCategories[selectedEmojiCategory];
+
+if(!category)return;
+
+if(category.isRecent){
+category.emojis=recentEmojis.join(" ");
+}
+
+const emojis=getEmojiList(category);
+
+if(emojis.length===0){
+
+const empty=document.createElement("div");
+
+empty.textContent=category.isRecent
+?"এখনো কোনো সাম্প্রতিক ইমোজি নেই"
+:"কোনো ইমোজি পাওয়া যায়নি";
+
+empty.style.width="100%";
+empty.style.padding="20px 8px";
+empty.style.textAlign="center";
+empty.style.color="#999";
+empty.style.fontSize="13px";
+
+emojiGrid.appendChild(empty);
+return;
+
+}
+
+emojis.forEach(emoji=>{
+
+const button=document.createElement("button");
+
+button.className="emoji-item";
+button.textContent=emoji;
+button.dataset.emoji=emoji;
+
+emojiGrid.appendChild(button);
+
+});
+
+}
+
+/* আলাদা Emoji Tone Popup: keyboard popup-এর সাথে সংঘর্ষ হবে না */
+const emojiTonePopup=document.createElement("div");
+emojiTonePopup.id="emojiTonePopup";
+Object.assign(emojiTonePopup.style,{
+position:"fixed",display:"none",gridTemplateColumns:"repeat(6,42px)",
+gap:"3px",padding:"5px",background:"#fff",border:"1px solid #aaa",
+borderRadius:"9px",zIndex:"99999",boxSizing:"border-box",touchAction:"none"
+});
+document.body.appendChild(emojiTonePopup);
+
+function hideEmojiTonePopup(){
+emojiTonePopup.style.display="none";
+emojiTonePopup.innerHTML="";
+}
+
+function showEmojiTonePopup(button,variants){
+emojiTonePopup.innerHTML="";
+variants.forEach(variant=>{
+const option=document.createElement("button");
+option.type="button";
+option.className="emoji-tone-option";
+option.textContent=variant;
+Object.assign(option.style,{
+width:"42px",height:"42px",padding:"2px",border:"0",borderRadius:"6px",
+background:"#fff",color:"#111",fontSize:"25px",touchAction:"manipulation"
+});
+option.addEventListener("pointerdown",e=>e.stopPropagation());
+option.addEventListener("click",e=>{
+e.preventDefault();e.stopPropagation();
+hideEmojiTonePopup();
+typeText(variant);
+recordRecentEmoji(variant);
+});
+emojiTonePopup.appendChild(option);
+});
+const rect=button.getBoundingClientRect();
+const columns=Math.min(6,variants.length);
+const rows=Math.ceil(variants.length/columns);
+const width=columns*42+(columns-1)*3+10;
+const height=rows*42+(rows-1)*3+10;
+const left=Math.max(4,Math.min(window.innerWidth-width-4,rect.left+(rect.width-width)/2));
+let top=rect.top-height-6;
+if(top<4)top=rect.bottom+6;
+top=Math.max(4,Math.min(window.innerHeight-height-4,top));
+emojiTonePopup.style.width=width+"px";
+emojiTonePopup.style.height=height+"px";
+emojiTonePopup.style.left=left+"px";
+emojiTonePopup.style.top=top+"px";
+emojiTonePopup.style.display="grid";
+}
+
+document.addEventListener("pointerdown",e=>{
+if(emojiTonePopup.style.display!=="none"&&!emojiTonePopup.contains(e.target)){
+hideEmojiTonePopup();
+}
+},true);
+
+/* Emoji Pointer Down */
+emojiGrid.addEventListener("pointerdown",e=>{
+const button=e.target.closest(".emoji-item");
+if(!button)return;
+e.preventDefault();
+clearTimeout(emojiLongPressTimer);
+const emoji=button.dataset.emoji;
+const variants=getEmojiVariants(emoji);
+activeEmojiPointer={pointerId:e.pointerId,button,emoji,variants,startX:e.clientX,startY:e.clientY,moved:false,longPressed:false,selectedIndex:0};
+if(variants.length>1){
+emojiLongPressTimer=setTimeout(()=>{
+if(!activeEmojiPointer||activeEmojiPointer.moved)return;
+activeEmojiPointer.longPressed=true;
+activeEmojiPointer.selectedIndex=0;
+showEmojiTonePopup(button,variants);
+},LONG_PRESS_TIME);
+}
+});
+
+/* Emoji Pointer Move */
+document.addEventListener("pointermove",e=>{
+if(!activeEmojiPointer||e.pointerId!==activeEmojiPointer.pointerId)return;
+const dx=e.clientX-activeEmojiPointer.startX;
+const dy=e.clientY-activeEmojiPointer.startY;
+if(Math.abs(dx)>12||Math.abs(dy)>12)activeEmojiPointer.moved=true;
+if(activeEmojiPointer.longPressed){
+const options=emojiTonePopup.querySelectorAll(".emoji-tone-option");
+options.forEach((option,index)=>{
+const r=option.getBoundingClientRect();
+const inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+option.style.background=inside?"#444":"#111";
+if(inside)activeEmojiPointer.selectedIndex=index;
+});
+}
+},{passive:true});
+
+/* Emoji Pointer Up: Long press হলে popup খোলা থাকবে */
+document.addEventListener("pointerup",e=>{
+if(!activeEmojiPointer||e.pointerId!==activeEmojiPointer.pointerId)return;
+clearTimeout(emojiLongPressTimer);
+if(activeEmojiPointer.longPressed){
+activeEmojiPointer=null;
+return;
+}
+const chosen=!activeEmojiPointer.moved?activeEmojiPointer.emoji:null;
+activeEmojiPointer=null;
+if(chosen){typeText(chosen);recordRecentEmoji(chosen);}
+});
+
+/* Emoji Pointer Cancel */
+document.addEventListener("pointercancel",e=>{
+if(!activeEmojiPointer||e.pointerId!==activeEmojiPointer.pointerId)return;
+clearTimeout(emojiLongPressTimer);
+if(activeEmojiPointer.longPressed){activeEmojiPointer=null;return;}
+activeEmojiPointer=null;
+});
+
+/* Emoji Layout খোলা */
+function openEmojiLayout(){
+
+if(currentMode!=="emoji"){
+
+emojiReturnState={
+mode:currentMode,
+language:currentLanguage,
+alternate:bengaliAlternate,
+shift:englishShift
+};
+
+}
+
+currentMode="emoji";
+
+hidePopup();
+hideEmojiTonePopup();
+
+renderEmojiCategories();
+renderEmojiGrid();
+
+updateLayouts();
+
+}
+
+/* আগের Keyboard-এ ফিরে যাওয়া */
+function closeEmojiLayout(){
+
+emojiPanel.classList.remove("active");
+hideEmojiTonePopup();
+
+if(emojiReturnState){
+
+currentMode=emojiReturnState.mode;
+currentLanguage=emojiReturnState.language;
+bengaliAlternate=emojiReturnState.alternate;
+englishShift=emojiReturnState.shift;
+
+}else{
+
+currentMode="letters";
+
+}
+
+emojiReturnState=null;
+
+hidePopup();
+updateLayouts();
+
+}
+
+/* Emoji Panel Buttons */
+emojiBackBtn.addEventListener("click",closeEmojiLayout);
+emojiDeleteBtn.addEventListener("click",backspace);
+
+/* Layout দেখানো */
+function updateLayouts(){
+
+const buttons=keyboard.querySelectorAll(".key");
+
+buttons.forEach(button=>{
+button.classList.add("hidden-layout");
+});
+
+emojiPanel.classList.remove("active");
+
+if(currentMode==="emoji"){
+
+emojiPanel.classList.add("active");
+return;
+
+}
+
+hideEmojiTonePopup();
+
+let activeList;
+
+if(currentMode==="number"){
+
+activeList=numberLayoutLanguage==="en"
+?numberKeysEn
+:numberKeysBn;
+
+}else if(currentMode==="symbols"){
+
+activeList=symbolLayoutLanguage==="en"
+?symbolKeysEn
+:symbolKeysBn;
+
+}else if(currentLanguage==="bn"){
+
+activeList=bengaliAlternate
+?alternateKeys
+:keys;
+
+}else{
+
+activeList=englishShift
+?englishUpperKeys
+:englishKeys;
+
+}
+
+const startIndex=allLayouts.indexOf(activeList);
+
+if(startIndex<0)return;
+
+let offset=0;
+
+for(let i=0;i<startIndex;i++){
+offset+=allLayouts[i].length;
+}
+
+for(let i=0;i<activeList.length;i++){
+
+if(buttons[offset+i]){
+buttons[offset+i].classList.remove("hidden-layout");
+}
+
+}
+
+}
+
+/* ভাষা পরিবর্তন */
+function setLanguage(language){
+temporaryShiftReturnState = null;
+currentLanguage=language;
+currentMode="letters";
+
+if(language==="bn"){
+bengaliAlternate=false;
+}else{
+englishShift=false;
+}
+
+hidePopup();
+updateLayouts();
+setTimeout(refreshNativeSuggestions,60);
+
+}
+
+/* Shift / Temporary Alternate Layout */
+function toggleLayout(){
+
+    if(currentMode !== "letters") return;
+
+    if(!temporaryShiftReturnState){
+
+        temporaryShiftReturnState = {
+            mode: currentMode,
+            language: currentLanguage,
+            alternate: bengaliAlternate,
+            shift: englishShift
+        };
+
+    }
+
+    if(currentLanguage === "en"){
+        englishShift = !englishShift;
+    }else{
+        bengaliAlternate = !bengaliAlternate;
+    }
+
+    hidePopup();
+    updateLayouts();
+
+}
+
+/* আগের Layout-এ ফিরে যাওয়া */
+function restoreTemporaryShiftLayout(){
+
+    if(!temporaryShiftReturnState) return;
+
+    const previous = temporaryShiftReturnState;
+
+    temporaryShiftReturnState = null;
+
+    currentMode = previous.mode;
+    currentLanguage = previous.language;
+    bengaliAlternate = previous.alternate;
+    englishShift = previous.shift;
+
+    hidePopup();
+    updateLayouts();
+
+}
+
+/* সংখ্যা Layout */
+function openNumberLayout(){
+
+previousLanguage=currentLanguage;
+previousBengaliAlternate=bengaliAlternate;
+previousEnglishShift=englishShift;
+
+numberLayoutLanguage=currentLanguage;
+currentMode="number";
+
+hidePopup();
+updateLayouts();
+
+}
+
+/* Letters Layout-এ ফিরে যাওয়া */
+function returnLetters(){
+
+currentMode="letters";
+
+currentLanguage=previousLanguage;
+bengaliAlternate=previousBengaliAlternate;
+englishShift=previousEnglishShift;
+
+hidePopup();
+updateLayouts();
+
+}
+
+/* Symbol Layout */
+function openSymbolLayout(){
+
+symbolLayoutLanguage=numberLayoutLanguage;
+currentMode="symbols";
+
+hidePopup();
+updateLayouts();
+
+}
+
+/* Number Layout-এ ফিরে যাওয়া */
+function returnNumberLayout(){
+
+currentMode="number";
+
+hidePopup();
+updateLayouts();
+
+}
+
+/* Android-এর আসল ইনপুটে লেখা পাঠানো */
+function typeText(text){
+    if(!text || !window.AndroidImeBridge) return;
+
+    AndroidImeBridge.typeText(
+        String(text),
+        currentLanguage
+    );
+
+    setTimeout(refreshNativeSuggestions,60);
+}
+
+/* Android InputConnection দিয়ে Backspace */
+function backspace(){
+    if(!window.AndroidImeBridge) return;
+
+    AndroidImeBridge.backspace(currentLanguage);
+    setTimeout(refreshNativeSuggestions,60);
+}
+
+/* Backspace Auto Repeat */
+function startAutoDelete(){
+
+if(deleteRepeating)return;
+
+deleteRepeating=true;
+backspace();
+
+deleteDelayTimer=setTimeout(()=>{
+
+deleteInterval=setInterval(()=>{
+backspace();
+},65);
+
+},350);
+
+}
+
+function stopAutoDelete(){
+
+deleteRepeating=false;
+
+clearTimeout(deleteDelayTimer);
+clearInterval(deleteInterval);
+
+deleteDelayTimer=null;
+deleteInterval=null;
+
+}
+
+/* Key Button-এর কাজ */
+function handleKey(key){
+
+switch(key.special){
+
+case "shift":
+toggleLayout();
+break;
+
+case "back":
+backspace();
+break;
+
+case "space":
+typeText(" ");
+break;
+
+case "enter":
+typeText("\n");
+break;
+
+case "comma":
+typeText(",");
+break;
+
+case "dari":
+
+typeText(
+currentMode==="number"||
+currentMode==="symbols"||
+currentLanguage==="en"
+?".":"।"
+);
+
+break;
+
+case "emoji":
+openEmojiLayout();
+break;
+
+case "language":
+setLanguage(currentLanguage==="bn"?"en":"bn");
+break;
+
+case "number":
+openNumberLayout();
+break;
+
+case "letters":
+returnLetters();
+break;
+
+case "symbols":
+openSymbolLayout();
+break;
+
+case "numberReturn":
+returnNumberLayout();
+break;
+
+default:
+typeText(getKeyText(key));
+break;
+
+}
+
+}
+
+/* Keyboard শুরু */
+updateLayouts();
+
+/* =========================
+   Button Custom Settings
+========================= */
+
+/* Translation Button Settings */
+const translateSettings = {
+    position: 9,  // বাম(-) / ডান(+)
+    vertical: 7,  // উপরে(-) / নিচে(+)
+    width: 22,    // ছবির প্রস্থ
+    height: 22,     // ছবির উচ্চতা
+};
+
+/* Voice Button Settings */
+const voiceSettings = {
+    position: 320, // বাম(-) / ডান(+)
+    vertical: 7,   // উপরে(-) / নিচে(+)
+    width: 22,     // ছবির প্রস্থ
+    height: 22     // ছবির উচ্চতা
+};
+
+/* Settings Apply */
+function updateButtonSettings() {
+
+    const root = document.documentElement;
+
+    /* Translation Button */
+    root.style.setProperty(
+        "--translate-position",
+        translateSettings.position + "px"
+    );
+
+    root.style.setProperty(
+        "--translate-vertical",
+        translateSettings.vertical + "px"
+    );
+
+    root.style.setProperty(
+        "--translate-width",
+        translateSettings.width + "px"
+    );
+
+    root.style.setProperty(
+        "--translate-height",
+        translateSettings.height + "px"
+    );
+
+    /* Voice Button */
+    root.style.setProperty(
+        "--voice-position",
+        voiceSettings.position + "px"
+    );
+
+    root.style.setProperty(
+        "--voice-vertical",
+        voiceSettings.vertical + "px"
+    );
+
+    root.style.setProperty(
+        "--voice-width",
+        voiceSettings.width + "px"
+    );
+
+    root.style.setProperty(
+        "--voice-height",
+        voiceSettings.height + "px"
+    );
+}
+
+/* Apply Settings */
+updateButtonSettings();
+setTimeout(refreshNativeSuggestions,150);
+</script>
+</body>
+</html>

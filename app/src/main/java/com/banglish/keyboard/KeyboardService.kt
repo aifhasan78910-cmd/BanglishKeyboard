@@ -1,41 +1,56 @@
 package com.banglish.keyboard
 
-import android.inputmethodservice.InputMethodService
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.inputmethodservice.InputMethodService
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.View
-import android.view.Gravity
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.PopupWindow
+import android.view.ViewGroup
+import android.view.inputmethod.InputConnection
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import org.json.JSONArray
+import kotlin.math.ceil
 
 class KeyboardService : InputMethodService() {
 
+    @Volatile
     private var currentText = ""
+
+    @Volatile
     private var convertMode = true
-    private var numberMode = false
-    private var shiftMode = false
+
+    @Volatile
+    private var autoTranslateEnabled = false
+
+    @Volatile
     private var banglaLayout = true
 
-    private lateinit var root: LinearLayout
-    private lateinit var suggestionRow: LinearLayout
+    @Volatile
+    private var handlingPaste = false
 
-    private val backgroundColor = Color.rgb(27, 27, 27)
-    private val keyColor = Color.rgb(85, 85, 85)
-    private val specialKeyColor = Color.rgb(38, 38, 38)
-    private val textColor = Color.WHITE
+    private var lastKeyboardActionAt = 0L
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private var webView: WebView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private fun rounded(color: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(5).toFloat()
-        }
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private val isAutoTranslationActive: Boolean
+        get() = autoTranslateEnabled && convertMode
+
+    override fun onCreate() {
+        super.onCreate()
+        DictionaryManager.load(this)
+        loadSettings()
     }
 
     private fun loadSettings() {
@@ -46,256 +61,121 @@ class KeyboardService : InputMethodService() {
         convertMode = prefs.getBoolean("convert_mode", true)
     }
 
-    override fun onCreate() {
-        super.onCreate()
-        DictionaryManager.load(this)
-    }
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreateInputView(): View {
+
         loadSettings()
 
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            setBackgroundColor(backgroundColor)
-            clipChildren = false
-            clipToPadding = false
-        }
+        // প্রতিবার কিবোর্ড চালু হলে Auto Translation OFF
+        autoTranslateEnabled = false
+        currentText = ""
+        handlingPaste = false
 
-        suggestionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
+        val displayWidthDp =
+            resources.displayMetrics.widthPixels /
+                resources.displayMetrics.density
 
-        root.addView(
-            suggestionRow,
-            LinearLayout.LayoutParams(-1, dp(42))
-        )
+        val htmlKeyboardHeight = ceil(
+            displayWidthDp * 874.0 / 1080.0
+        ).toInt() + 30
 
-        buildKeyboard()
-        updateSuggestions()
-        return root
-    }
-
-    private fun buildKeyboard() {
-        if (root.childCount > 1) {
-            root.removeViews(1, root.childCount - 1)
-        }
-
-        if (numberMode) {
-            addKeyboardRow(listOf("1","2","3","4","5","6","7","8","9","0"))
-            addKeyboardRow(listOf("@","#","$","%","&","-","+","(",")","/"))
-            addKeyboardRow(listOf("=","*","\"","'",":",";","!","?","⌫"))
-            addBottomRow(listOf("?ABC","🌐",",","space",".","↵"))
-            return
-        }
-
-        if (banglaLayout) {
-            addKeyboardRow(
-                listOf("অ","আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ")
-            )
-
-            addKeyboardRow(
-                listOf("ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ")
-            )
-
-            if (shiftMode) {
-                addKeyboardRow(
-                    listOf("ড়","ঢ়","য়","ৎ","ক্ষ","জ্ঞ","ত্র","শ্র","ং","ঃ","ঁ","⌫")
-                )
-            } else {
-                addKeyboardRow(
-                    listOf("⇧","ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন","⌫")
-                )
-            }
-
-            addKeyboardRow(
-                listOf("প","ফ","ব","ভ","ম","য","র","ল","শ","ষ","স","হ")
-            )
-
-            if (shiftMode) {
-                addKeyboardRow(
-                    listOf("া","ি","ী","ু","ূ","ৃ","ে","ৈ","ো","ৌ","্","়")
-                )
-            }
-
-            addBottomRow(listOf("?১২৩","🌐",",","space","।","↵"))
-        } else {
-            addKeyboardRow(
-                listOf("q","w","e","r","t","y","u","i","o","p")
-            )
-            addKeyboardRow(
-                listOf("a","s","d","f","g","h","j","k","l")
-            )
-            addKeyboardRow(
-                listOf("⇧","z","x","c","v","b","n","m","⌫")
-            )
-            addBottomRow(listOf("?১২৩","🌐",",","space",".","↵"))
-        }
-    }
-
-    private fun addBottomRow(keys: List<String>) {
-        addKeyboardRow(keys)
-    }
-
-    private fun keyAlternatives(key: String): List<String> {
-        return when (key) {
-            "অ" -> listOf("আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ")
-            "ক" -> listOf("খ","গ","ঘ","ঙ","ক্ষ")
-            "চ" -> listOf("ছ","জ","ঝ","ঞ")
-            "ট" -> listOf("ঠ","ড","ঢ","ণ")
-            "ত" -> listOf("থ","দ","ধ","ন","ত্র")
-            "প" -> listOf("ফ","ব","ভ","ম")
-            "য" -> listOf("য়","জ্ঞ")
-            "র" -> listOf("ড়","ঢ়","্র")
-            "শ" -> listOf("ষ","স","শ্র")
-            "া" -> listOf("ি","ী","ু","ূ","ৃ","ে","ৈ","ো","ৌ")
-            "ি" -> listOf("ী","ে","ৈ")
-            "ু" -> listOf("ূ","ৃ")
-            "ে" -> listOf("ৈ","ো","ৌ")
-            "ং" -> listOf("ঃ","ঁ")
-            "্" -> listOf("্য","্র","্ব","্ম","্ল")
-            "়" -> listOf("ড়","ঢ়","য়")
-            "," -> listOf("।",";",":")
-            "." -> listOf("।","…")
-            "?" -> listOf("!","؟")
-            " " -> listOf("।",",")
-            else -> emptyList()
-        }
-    }
-
-    private fun showAlternatives(anchor: View, key: String): Boolean {
-        val alternatives = keyAlternatives(key)
-        if (alternatives.isEmpty()) return false
-
-        val popupContent = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = rounded(Color.rgb(45, 45, 45))
-        }
-
-        val popup = PopupWindow(
-            popupContent,
-            -2,
-            dp(48),
-            true
-        )
-
-        alternatives.forEach { alternative ->
-            val item = TextView(this).apply {
-                text = alternative
-                textSize = 20f
-                gravity = Gravity.CENTER
-                setTextColor(textColor)
-                setPadding(dp(9), 0, dp(9), 0)
-                setOnClickListener {
-                    popup.dismiss()
-                    handleKey(alternative)
-                }
-            }
-
-            popupContent.addView(
-                item,
-                LinearLayout.LayoutParams(-2, -1)
-            )
-        }
-
-        popup.elevation = dp(8).toFloat()
-        popup.showAsDropDown(
-            anchor,
-            0,
-            -anchor.height - dp(48)
-        )
-        return true
-    }
-
-    private fun addKeyboardRow(keys: List<String>) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        keys.forEach { key ->
-            val isSpecial = key in listOf(
-                "⇧","⌫","↵","?১২৩","?ABC","🌐"
-            )
-
-            val button = Button(this).apply {
-                text = when (key) {
-                    "space" -> " "
-                    else -> if (
-                        shiftMode &&
-                        !banglaLayout &&
-                        key.length == 1 &&
-                        key[0].isLetter()
-                    ) key.uppercase() else key
-                }
-
-                textSize = when {
-                    key == "space" -> 13f
-                    key.length > 1 -> 14f
-                    banglaLayout -> 20f
-                    else -> 19f
-                }
-
-                typeface = Typeface.DEFAULT
-                isAllCaps = false
-                minHeight = 0
-                minWidth = 0
-                minimumHeight = 0
-                minimumWidth = 0
-                setPadding(0, 0, 0, 0)
-                setTextColor(textColor)
-                background = rounded(
-                    if (isSpecial) specialKeyColor else keyColor
-                )
-
-                setOnClickListener {
-                    handleKey(key)
-                }
-
-                setOnLongClickListener {
-                    showAlternatives(this, key)
-                }
-            }
-
-            val weight = when (key) {
-                "space" -> 3.8f
-                "⇧","⌫","↵","?১২৩","?ABC","🌐" -> 1.35f
-                else -> 1f
-            }
-
-            val params = LinearLayout.LayoutParams(
-                0,
-                dp(if (key == "space") 48 else 48),
-                weight
-            )
-            params.setMargins(dp(2), dp(2), dp(2), dp(2))
-            row.addView(button, params)
-        }
-
-        root.addView(
-            row,
-            LinearLayout.LayoutParams(-1, dp(52))
-        )
-    }
-
-    private fun toggleConvert() {
-        commitComposition()
-        convertMode = !convertMode
-
-        getSharedPreferences(
+        val savedHeight = getSharedPreferences(
             "keyboard_settings",
             Context.MODE_PRIVATE
-        ).edit().putBoolean("convert_mode", convertMode).apply()
+        ).getInt("keyboard_height", 270)
 
-        updateSuggestions()
-        buildKeyboard()
+        val finalHeight = maxOf(
+            savedHeight,
+            htmlKeyboardHeight + 44
+        )
+
+        val container = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(finalHeight)
+            )
+        }
+
+        val browser = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            settings.allowContentAccess = false
+            settings.allowFileAccessFromFileURLs = true
+            settings.allowUniversalAccessFromFileURLs = false
+            settings.mixedContentMode =
+                android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+
+            addJavascriptInterface(
+                KeyboardBridge(),
+                "AndroidImeBridge"
+            )
+
+            webViewClient = object : WebViewClient() {
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): Boolean {
+
+                    val url = request?.url?.toString() ?: return true
+
+                    return !(
+                        url.startsWith(
+                            "file:///android_asset/keyboard/"
+                        ) || url == "about:blank"
+                    )
+                }
+            }
+
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+
+            loadUrl(
+                "file:///android_asset/keyboard/index.html"
+            )
+        }
+
+        webView = browser
+
+        container.addView(
+            browser,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        return container
+    }
+
+    private fun updateComposition() {
+
+        val connection = currentInputConnection ?: return
+
+        val display = when {
+            banglaLayout && isAutoTranslationActive ->
+                currentText
+
+            banglaLayout ->
+                currentText
+
+            isAutoTranslationActive ->
+                DictionaryManager.transliterate(currentText)
+
+            else ->
+                currentText
+        }
+
+        connection.setComposingText(display, 1)
     }
 
     private fun convertOutput(text: String): String {
-        if (!convertMode) return text
+
+        if (!isAutoTranslationActive) return text
 
         return if (banglaLayout) {
             DictionaryManager.toBanglish(text)
@@ -305,195 +185,402 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun commitComposition(addSpace: Boolean = false) {
+
         val connection = currentInputConnection ?: return
 
         if (currentText.isNotEmpty()) {
+
+            val output = convertOutput(currentText)
+
             connection.commitText(
-                convertOutput(currentText) +
-                    if (addSpace) " " else "",
+                output + if (addSpace) " " else "",
                 1
             )
+
         } else if (addSpace) {
             connection.commitText(" ", 1)
         }
 
         currentText = ""
-        updateSuggestions()
+        lastKeyboardActionAt = SystemClock.uptimeMillis()
     }
 
-    private fun selectSuggestion(word: String) {
+    private fun insertText(
+        text: String,
+        language: String
+    ) {
+
         val connection = currentInputConnection ?: return
 
-        val selected = if (banglaLayout && convertMode) {
-            DictionaryManager.toBanglish(word)
-        } else {
-            word
+        lastKeyboardActionAt = SystemClock.uptimeMillis()
+
+        val newBanglaLayout = language == "bn"
+
+        if (newBanglaLayout != banglaLayout) {
+            commitComposition()
+            banglaLayout = newBanglaLayout
         }
 
-        connection.setComposingText(selected, 1)
-        connection.finishComposingText()
-        currentText = ""
-        updateSuggestions()
+        text.forEach { character ->
+
+            when (character) {
+
+                ' ' -> commitComposition(true)
+
+                '\n' -> {
+                    commitComposition()
+                    connection.commitText("\n", 1)
+                }
+
+                else -> currentText += character
+            }
+        }
+
+        if (currentText.isNotEmpty()) {
+            updateComposition()
+        }
     }
 
-    private fun handleKey(key: String) {
+    private fun deleteText() {
+
         val connection = currentInputConnection ?: return
 
-        when (key) {
-            "⌫" -> {
-                if (currentText.isNotEmpty()) {
-                    currentText = currentText.dropLast(1)
+        lastKeyboardActionAt = SystemClock.uptimeMillis()
 
-                    if (currentText.isEmpty()) {
-                        connection.setComposingText("", 1)
-                        connection.finishComposingText()
-                    } else {
-                        updateComposition()
-                    }
-                } else {
-                    connection.deleteSurroundingText(1, 0)
-                }
-                updateSuggestions()
+        if (currentText.isNotEmpty()) {
+
+            val lastCodePointStart =
+                currentText.offsetByCodePoints(
+                    currentText.length,
+                    -1
+                )
+
+            currentText = currentText.substring(
+                0,
+                lastCodePointStart
+            )
+
+            if (currentText.isEmpty()) {
+                connection.setComposingText("", 1)
+                connection.finishComposingText()
+            } else {
+                updateComposition()
             }
 
-            "space" -> commitComposition(true)
+        } else {
 
-            "↵" -> {
-                commitComposition()
-                connection.commitText("\n", 1)
+            val selected = connection.getSelectedText(0)
+
+            if (!selected.isNullOrEmpty()) {
+                connection.commitText("", 1)
+            } else {
+                connection.deleteSurroundingText(1, 0)
+            }
+        }
+    }
+
+    private fun buildSuggestions(language: String): String {
+
+        if (!isAutoTranslationActive || currentText.isBlank()) {
+            return "[]"
+        }
+
+        val suggestions = if (language == "bn") {
+            DictionaryManager.getBanglishSuggestions(currentText)
+        } else {
+            DictionaryManager.getBanglaSuggestions(currentText)
+        }
+
+        return JSONArray(suggestions).toString()
+    }
+
+    private fun chooseSuggestion(
+        word: String,
+        language: String
+    ) {
+
+        val connection = currentInputConnection ?: return
+
+        lastKeyboardActionAt = SystemClock.uptimeMillis()
+        banglaLayout = language == "bn"
+
+        connection.commitText(word, 1)
+        currentText = ""
+    }
+
+    private fun translateCurrentText(language: String) {
+
+        val connection = currentInputConnection ?: return
+
+        val source: String
+        val replaceBeforeCursor: Boolean
+
+        when {
+
+            currentText.isNotEmpty() -> {
+                source = currentText
+                replaceBeforeCursor = false
             }
 
-            "⇧" -> {
-                shiftMode = !shiftMode
-                buildKeyboard()
-            }
-
-            "?১২৩" -> {
-                numberMode = true
-                buildKeyboard()
-            }
-
-            "?ABC" -> {
-                numberMode = false
-                buildKeyboard()
-            }
-
-            "🌐" -> {
-                commitComposition()
-                banglaLayout = !banglaLayout
-                numberMode = false
-                shiftMode = false
-                buildKeyboard()
-                updateSuggestions()
+            !connection.getSelectedText(0).isNullOrEmpty() -> {
+                source = connection.getSelectedText(0).toString()
+                replaceBeforeCursor = false
             }
 
             else -> {
-                currentText += if (
-                    shiftMode &&
-                    !banglaLayout &&
-                    key.length == 1
-                ) key.uppercase() else key
+                val before = connection
+                    .getTextBeforeCursor(500, 0)
+                    ?.toString()
+                    .orEmpty()
 
-                updateComposition()
-
-                if (shiftMode && !banglaLayout) {
-                    shiftMode = false
-                    buildKeyboard()
+                source = before.takeLastWhile {
+                    !it.isWhitespace()
                 }
 
-                updateSuggestions()
+                replaceBeforeCursor = true
             }
         }
+
+        if (source.isBlank()) return
+
+        val translated = if (language == "bn") {
+            DictionaryManager.toBanglish(source)
+        } else {
+            DictionaryManager.transliterate(source)
+        }
+
+        if (replaceBeforeCursor) {
+            connection.deleteSurroundingText(
+                source.length,
+                0
+            )
+        }
+
+        connection.commitText(translated, 1)
+        currentText = ""
+        lastKeyboardActionAt = SystemClock.uptimeMillis()
     }
 
-    private fun updateComposition() {
+    private fun toggleAutoTranslation() {
+
+        autoTranslateEnabled = !autoTranslateEnabled
+
+        val state = autoTranslateEnabled
+
+        webView?.evaluateJavascript(
+            "window.setNativeConvertState($state);",
+            null
+        )
+
+        // OFF করলে চলমান composition-ও স্বাভাবিক লেখা হিসেবে রাখবে।
+        if (!autoTranslateEnabled && currentText.isNotEmpty()) {
+            val connection = currentInputConnection
+            connection?.setComposingText(currentText, 1)
+        }
+
+        if (autoTranslateEnabled && currentText.isNotEmpty()) {
+            updateComposition()
+        }
+
+        refreshSuggestions()
+    }
+
+    private fun refreshSuggestions() {
+        webView?.evaluateJavascript(
+            "refreshNativeSuggestions();",
+            null
+        )
+    }
+
+    /*
+     * Paste শনাক্তকরণ:
+     * কিছু অ্যাপ Paste-এর পরে selection update পাঠায়।
+     * নতুন cursor position আগের চেয়ে কয়েক অক্ষর এগোলে
+     * inserted text নিয়ে অনুবাদের চেষ্টা করা হয়।
+     */
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(
+            oldSelStart,
+            oldSelEnd,
+            newSelStart,
+            newSelEnd,
+            candidatesStart,
+            candidatesEnd
+        )
+
+        if (!isAutoTranslationActive) return
+        if (handlingPaste || currentText.isNotEmpty()) return
+
+        val insertedLength = newSelStart - oldSelStart
+
+        if (insertedLength <= 1 || insertedLength > 1000) return
+
+        // কিবোর্ডের নিজস্ব টাইপিংকে Paste হিসেবে ধরবে না।
+        val elapsed =
+            SystemClock.uptimeMillis() - lastKeyboardActionAt
+
+        if (elapsed < 400) return
+
         val connection = currentInputConnection ?: return
 
-        val display = if (banglaLayout) {
-            currentText
-        } else if (convertMode) {
-            DictionaryManager.transliterate(currentText)
+        val pastedText = connection
+            .getTextBeforeCursor(insertedLength, 0)
+            ?.toString()
+            ?: return
+
+        if (pastedText.length != insertedLength) return
+        if (pastedText.isBlank()) return
+
+        val translated = if (banglaLayout) {
+            DictionaryManager.toBanglish(pastedText)
         } else {
-            currentText
+            DictionaryManager.transliterate(pastedText)
         }
 
-        connection.setComposingText(display, 1)
-    }
+        if (translated == pastedText) return
 
-    private fun updateSuggestions() {
-        if (!::suggestionRow.isInitialized) return
+        handlingPaste = true
 
-        suggestionRow.removeAllViews()
+        mainHandler.post {
 
-        val candidates = if (
-            currentText.isNotBlank() &&
-            convertMode &&
-            !banglaLayout &&
-            !numberMode
-        ) {
-            DictionaryManager.getBanglaSuggestions(currentText)
-        } else {
-            emptyList()
-        }
+            val currentConnection = currentInputConnection
 
-        if (candidates.isEmpty()) {
-            val label = TextView(this).apply {
-                text = when {
-                    numberMode -> "Number / Symbols"
-                    banglaLayout -> "বাংলা"
-                    convertMode -> "Banglish → বাংলা"
-                    else -> "English"
-                }
-                textSize = 15f
-                gravity = Gravity.CENTER
-                setTextColor(Color.LTGRAY)
-            }
+            if (currentConnection != null) {
+                currentConnection.deleteSurroundingText(
+                    pastedText.length,
+                    0
+                )
 
-            suggestionRow.addView(
-                label,
-                LinearLayout.LayoutParams(0, -1, 1f)
-            )
-        } else {
-            candidates.take(3).forEach { word ->
-                val candidate = TextView(this).apply {
-                    text = word
-                    textSize = 19f
-                    gravity = Gravity.CENTER
-                    setTextColor(textColor)
-                    setOnClickListener {
-                        selectSuggestion(word)
-                    }
-                }
-
-                suggestionRow.addView(
-                    candidate,
-                    LinearLayout.LayoutParams(0, -1, 1f)
+                currentConnection.commitText(
+                    translated,
+                    1
                 )
             }
-        }
 
-        val convertButton = TextView(this).apply {
-            text = if (convertMode) "⇄ ON" else "⇄ OFF"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(if (convertMode) Color.rgb(120, 190, 255) else Color.LTGRAY)
-            setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener {
-                toggleConvert()
+            lastKeyboardActionAt = SystemClock.uptimeMillis()
+            handlingPaste = false
+        }
+    }
+
+    private fun toggleConvertMode() {
+
+        commitComposition()
+
+        convertMode = !convertMode
+
+        getSharedPreferences(
+            "keyboard_settings",
+            Context.MODE_PRIVATE
+        ).edit()
+            .putBoolean("convert_mode", convertMode)
+            .apply()
+
+        val state = convertMode
+
+        webView?.evaluateJavascript(
+            "window.setNativeConvertState($state);",
+            null
+        )
+    }
+
+    private inner class KeyboardBridge {
+
+        @JavascriptInterface
+        fun typeText(text: String, language: String) {
+            mainHandler.post {
+                insertText(text, language)
             }
         }
 
-        suggestionRow.addView(
-            convertButton,
-            LinearLayout.LayoutParams(dp(62), -1)
-        )
+        @JavascriptInterface
+        fun backspace(language: String) {
+            mainHandler.post {
+                banglaLayout = language == "bn"
+                deleteText()
+            }
+        }
+
+        @JavascriptInterface
+        fun getSuggestions(language: String): String {
+            return buildSuggestions(language)
+        }
+
+        @JavascriptInterface
+        fun selectSuggestion(
+            word: String,
+            language: String
+        ) {
+            mainHandler.post {
+                chooseSuggestion(word, language)
+            }
+        }
+
+        @JavascriptInterface
+        fun translate(language: String) {
+            mainHandler.post {
+                translateCurrentText(language)
+            }
+        }
+
+        @JavascriptInterface
+        fun toggleAutoTranslation() {
+            mainHandler.post {
+                this@KeyboardService.toggleAutoTranslation()
+            }
+        }
+
+        @JavascriptInterface
+        fun getAutoTranslationState(): Boolean {
+            return autoTranslateEnabled
+        }
+
+        @JavascriptInterface
+        fun toggleConvert() {
+            mainHandler.post {
+                toggleConvertMode()
+            }
+        }
+
+        @JavascriptInterface
+        fun getConvertMode(): Boolean {
+            return convertMode
+        }
+    }
+
+    override fun onStartInput(
+        attribute: android.view.inputmethod.EditorInfo?,
+        restarting: Boolean
+    ) {
+        super.onStartInput(attribute, restarting)
+
+        currentText = ""
+        handlingPaste = false
     }
 
     override fun onFinishInput() {
         super.onFinishInput()
+
         currentText = ""
-        if (::suggestionRow.isInitialized) {
-            updateSuggestions()
+        handlingPaste = false
+        currentInputConnection?.finishComposingText()
+    }
+
+    override fun onDestroy() {
+
+        webView?.let { browser ->
+            browser.stopLoading()
+            browser.removeJavascriptInterface("AndroidImeBridge")
+            browser.destroy()
         }
+
+        webView = null
+        super.onDestroy()
     }
 }
