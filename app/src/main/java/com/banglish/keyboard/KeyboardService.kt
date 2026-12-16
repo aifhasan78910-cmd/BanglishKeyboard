@@ -164,6 +164,22 @@ class KeyboardService : InputMethodService() {
             )
         )
 
+        val debugLabel = android.widget.TextView(this).apply {
+            text = "BANGLISH KEYBOARD VIEW TEST"
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundColor(Color.DKGRAY)
+        }
+
+        container.addView(
+            debugLabel,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
         return container
     }
 
