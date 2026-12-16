@@ -196,6 +196,25 @@ override fun onCreateInputView(): View {
         )
     )
 
+    // ANDROID_VIEW_TEST_START
+    val nativeTest = TextView(this).apply {
+        text = "ANDROID VIEW OK"
+        setTextColor(Color.WHITE)
+        setBackgroundColor(Color.RED)
+        textSize = 20f
+        gravity = android.view.Gravity.CENTER
+    }
+
+    container.addView(
+        nativeTest,
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(55),
+            android.view.Gravity.TOP
+        )
+    )
+    // ANDROID_VIEW_TEST_END
+
     container.minimumHeight = dp(finalHeight)
     container.layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
