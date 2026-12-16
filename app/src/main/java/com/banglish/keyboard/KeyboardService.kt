@@ -70,67 +70,69 @@ class KeyboardService : InputMethodService() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreateInputView(): View {
-        Log.i(diagnosticTag, "VIEW onCreateInputView START")
+override fun onCreateInputView(): View {
+    Log.i(diagnosticTag, "VIEW onCreateInputView START")
 
-        loadSettings()
+    loadSettings()
+    autoTranslateEnabled = false
+    currentText = ""
+    handlingPaste = false
 
-        // প্রতিবার কিবোর্ড চালু হলে Auto Translation OFF
-        autoTranslateEnabled = false
-        currentText = ""
-        handlingPaste = false
+    val displayWidthDp =
+        resources.displayMetrics.widthPixels /
+            resources.displayMetrics.density
 
-        val displayWidthDp =
-            resources.displayMetrics.widthPixels /
-                resources.displayMetrics.density
+    val htmlKeyboardHeight = ceil(
+        displayWidthDp * 874.0 / 1080.0
+    ).toInt() + 30
 
-        val htmlKeyboardHeight = ceil(
-            displayWidthDp * 874.0 / 1080.0
-        ).toInt() + 30
+    val savedHeight = getSharedPreferences(
+        "keyboard_settings",
+        Context.MODE_PRIVATE
+    ).getInt("keyboard_height", 270)
 
-        val savedHeight = getSharedPreferences(
-            "keyboard_settings",
-            Context.MODE_PRIVATE
-        ).getInt("keyboard_height", 270)
+    val finalHeight = maxOf(
+        savedHeight,
+        htmlKeyboardHeight + 44
+    )
 
-        val finalHeight = maxOf(
-            savedHeight,
-            htmlKeyboardHeight + 44
+    val container = FrameLayout(this).apply {
+        setBackgroundColor(Color.BLACK)
+        minimumHeight = dp(finalHeight)
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(finalHeight)
+        )
+    }
+
+    val browser = WebView(this).apply {
+        setBackgroundColor(Color.BLACK)
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+
+        visibility = View.VISIBLE
+        alpha = 1f
+
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = true
+        settings.allowContentAccess = false
+        settings.allowFileAccessFromFileURLs = true
+        settings.allowUniversalAccessFromFileURLs = false
+        settings.mixedContentMode =
+            android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+
+        addJavascriptInterface(
+            KeyboardBridge(),
+            "AndroidImeBridge"
         )
 
-        val container = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(finalHeight)
-            )
-        }
-
-
-
-
-        val browser = WebView(this).apply {
-            setBackgroundColor(Color.BLACK)
-
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = true
-            settings.allowContentAccess = false
-            settings.allowFileAccessFromFileURLs = true
-            settings.allowUniversalAccessFromFileURLs = false
-            settings.mixedContentMode =
-                android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-
-            addJavascriptInterface(
-                KeyboardBridge(),
-                "AndroidImeBridge"
-            )
-
-            webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(
+                message: ConsoleMessage
+            ): Boolean {
                 Log.e(
                     diagnosticTag,
-                    "JS CONSOLE: ${message.message()} | LINE=${message.lineNumber()} | SOURCE=${message.sourceId()} | LEVEL=${message.messageLevel()}"
+                    "JS CONSOLE: ${message.message()} | LINE=${message.lineNumber()} | SOURCE=${message.sourceId()}"
                 )
                 return true
             }
@@ -138,103 +140,87 @@ class KeyboardService : InputMethodService() {
 
         webViewClient = object : WebViewClient() {
 
-                override fun shouldOverrideUrlLoading(
-                    view: WebView?,
-                    request: WebResourceRequest?
-                ): Boolean {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val url = request?.url?.toString() ?: return true
 
-                    val url = request?.url?.toString() ?: return true
-
-                    return !(
-                        url.startsWith(
-                            "file:///android_asset/keyboard/"
-                        ) || url == "about:blank"
-                    )
-                }
-
-                override fun onPageStarted(
-                    view: WebView?,
-                    url: String?,
-                    favicon: android.graphics.Bitmap?
-                ) {
-                    Log.i(diagnosticTag, "WEBVIEW page started: $url")
-                }
-
-                override fun onPageFinished(
-                    view: WebView?,
-                    url: String?
-                ) {
-                    Log.i(
-                        diagnosticTag,
-                        "WEBVIEW page finished: $url"
-                    )
-                
-
-                }
-
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: android.webkit.WebResourceError?
-                ) {
-                    Log.e(
-                        diagnosticTag,
-                        "WEBVIEW ERROR: ${error?.errorCode} ${error?.description} URL=${request?.url}"
-                    )
-                }
+                return !(
+                    url.startsWith("file:///android_asset/keyboard/") ||
+                    url == "about:blank"
+                )
             }
 
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
+            override fun onPageStarted(
+                view: WebView?,
+                url: String?,
+                favicon: android.graphics.Bitmap?
+            ) {
+                Log.i(diagnosticTag, "WEBVIEW START: $url")
+            }
 
-            loadUrl(
-                "file:///android_asset/keyboard/index.html"
-            )
+            override fun onPageFinished(
+                view: WebView?,
+                url: String?
+            ) {
+                Log.i(diagnosticTag, "WEBVIEW FINISHED: $url")
+                view?.visibility = View.VISIBLE
+                view?.requestLayout()
+                view?.invalidate()
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                Log.e(
+                    diagnosticTag,
+                    "WEBVIEW ERROR: ${error?.errorCode} ${error?.description} URL=${request?.url}"
+                )
+            }
         }
 
-        webView = browser
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
+    }
 
-        container.addView(
-            browser,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+    webView = browser
 
-        // ANDROID_VIEW_TEST: সাময়িক Native View পরীক্ষা
-        val testView = TextView(this).apply {
-            text = "ANDROID VIEW OK"
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.RED)
-            textSize = 14f
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-        }
-        container.addView(
-            testView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(36)
-            )
+    container.addView(
+        browser,
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
         )
-// Android IME Window-এর উচ্চতা নির্ধারণ
-container.minimumHeight = dp(finalHeight)
-container.layoutParams = ViewGroup.LayoutParams(
-    ViewGroup.LayoutParams.MATCH_PARENT,
-    dp(finalHeight)
-)
-container.post {
-    window.window?.setLayout(
+    )
+
+    container.minimumHeight = dp(finalHeight)
+    container.layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         dp(finalHeight)
     )
-    container.requestLayout()
-    webView?.requestLayout()
-}
-return container
+
+    container.post {
+        window.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(finalHeight)
+        )
+
+        browser.loadUrl(
+            "file:///android_asset/keyboard/index.html"
+        )
+
+        container.requestLayout()
+        browser.requestLayout()
+        browser.invalidate()
     }
 
-    private fun updateComposition() {
+    return container
+}
+
+private fun updateComposition() {
 
         val connection = currentInputConnection ?: return
 
