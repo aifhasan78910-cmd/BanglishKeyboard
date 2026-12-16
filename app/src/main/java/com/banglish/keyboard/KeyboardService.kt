@@ -18,6 +18,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.TextView
 import org.json.JSONArray
 import kotlin.math.ceil
 
@@ -198,6 +199,22 @@ class KeyboardService : InputMethodService() {
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        // ANDROID_VIEW_TEST: সাময়িক Native View পরীক্ষা
+        val testView = TextView(this).apply {
+            text = "ANDROID VIEW OK"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.RED)
+            textSize = 14f
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+        container.addView(
+            testView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(36)
             )
         )
 // Android IME Window-এর উচ্চতা নির্ধারণ
