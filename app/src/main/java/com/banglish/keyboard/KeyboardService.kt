@@ -200,6 +200,20 @@ class KeyboardService : InputMethodService() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+// Android IME Window-এর উচ্চতা নির্ধারণ
+container.minimumHeight = dp(finalHeight)
+container.layoutParams = ViewGroup.LayoutParams(
+    ViewGroup.LayoutParams.MATCH_PARENT,
+    dp(finalHeight)
+)
+container.post {
+    window.window?.setLayout(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        dp(finalHeight)
+    )
+    container.requestLayout()
+    webView?.requestLayout()
+}
 return container
     }
 
