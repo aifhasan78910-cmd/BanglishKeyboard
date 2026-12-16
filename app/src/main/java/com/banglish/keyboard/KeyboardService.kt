@@ -43,6 +43,8 @@ class KeyboardService : InputMethodService() {
     private var lastKeyboardActionAt = 0L
 
     private var webView: WebView? = null
+    private var keyboardContainer: FrameLayout? = null
+    private var keyboardHeightPx: Int = 0
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun dp(value: Int): Int {
@@ -50,13 +52,14 @@ class KeyboardService : InputMethodService() {
     }
 
     private val isAutoTranslationActive: Boolean
-        get() = autoTranslateEnabled && convertMode
+        get() = autoTranslateEnabled
 
     override fun onCreate() {
         super.onCreate()
         Log.i(diagnosticTag, "SERVICE onCreate")
         DictionaryManager.load(this)
         loadSettings()
+        activeInstance = this
     }
 
     private fun loadSettings() {
@@ -105,6 +108,9 @@ class KeyboardService : InputMethodService() {
         }
 
 
+
+        keyboardContainer = container
+        keyboardHeightPx = dp(finalHeight)
 
         val browser = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -166,31 +172,7 @@ class KeyboardService : InputMethodService() {
                         "WEBVIEW page finished: $url"
                     )
                 
-                    view?.evaluateJavascript(
-                        """(function(){
-    const k = document.getElementById('keyboard');
-    const first = k ? k.querySelector('.key:not(.hidden-layout)') : null;
-    const r = k ? k.getBoundingClientRect() : null;
-    const f = first ? first.getBoundingClientRect() : null;
-    return JSON.stringify({
-        viewport: [innerWidth, innerHeight],
-        screen: [document.documentElement.clientWidth, document.documentElement.clientHeight],
-        keyboard: k ? {
-            width: r.width,
-            height: r.height,
-            top: r.top,
-            bottom: r.bottom,
-            display: getComputedStyle(k).display,
-            visibility: getComputedStyle(k).visibility
-        } : null,
-        visibleKeys: document.querySelectorAll('.key:not(.hidden-layout)').length,
-        firstKey: f ? [f.left, f.top, f.width, f.height] : null,
-        bodyHeight: document.body.scrollHeight
-    });
-})()"""
-                    ) { result ->
-                        Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
-                    }
+
                 }
 
                 override fun onReceivedError(
@@ -240,6 +222,43 @@ class KeyboardService : InputMethodService() {
         }
 
         return container
+    }
+
+    private fun applyKeyboardWindowHeight() {
+        val height = keyboardHeightPx
+        if (height <= 0) return
+
+        mainHandler.post {
+            window.window?.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                height
+            )
+
+            keyboardContainer?.let { container ->
+                container.layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    height
+                )
+                container.minimumHeight = height
+                container.requestLayout()
+            }
+
+            webView?.requestLayout()
+            webView?.invalidate()
+        }
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        applyKeyboardWindowHeight()
+    }
+
+    override fun onStartInputView(
+        info: android.view.inputmethod.EditorInfo?,
+        restarting: Boolean
+    ) {
+        super.onStartInputView(info, restarting)
+        applyKeyboardWindowHeight()
     }
 
     private fun updateComposition() {
@@ -620,6 +639,28 @@ class KeyboardService : InputMethodService() {
         }
 
         @JavascriptInterface
+        fun startVoiceRecognition(language: String) {
+            mainHandler.post {
+                val intent = android.content.Intent(
+                    this@KeyboardService,
+                    VoiceRecognitionActivity::class.java
+                ).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra(
+                        VoiceRecognitionActivity.EXTRA_LANGUAGE_CODE,
+                        if (language == "bn") "bn" else "en"
+                    )
+                }
+
+                try {
+                    startActivity(intent)
+                } catch (error: Exception) {
+                    Log.e(diagnosticTag, "VOICE launch failed", error)
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun toggleAutoTranslation() {
             mainHandler.post {
                 this@KeyboardService.toggleAutoTranslation()
@@ -674,6 +715,23 @@ class KeyboardService : InputMethodService() {
         }
 
         webView = null
+        keyboardContainer = null
+        if (activeInstance === this) {
+            activeInstance = null
+        }
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        private var activeInstance: KeyboardService? = null
+
+        fun deliverVoiceResult(text: String, language: String) {
+            val service = activeInstance ?: return
+
+            service.mainHandler.post {
+                service.insertText(text, language)
+            }
+        }
     }
 }

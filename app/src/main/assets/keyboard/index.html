@@ -20,7 +20,7 @@ background:#222;
 color:#fff;
 font-size:15px
 }
-#suggestionSlots{flex:1;min-width:0;display:flex;gap:5px;height:34px}
+#suggestionSlots{position:absolute;left:0;right:0;top:5px;flex:1;min-width:0;display:flex;gap:5px;height:34px;padding:0 80px 0 42px;z-index:20;pointer-events:auto}
 .suggestion-slot{flex:1;min-width:0;border:0;border-radius:4px;background:#171717;color:#fff;overflow:hidden;font-size:13px}
 
 /* কিবোর্ডের নিচে ফাঁকা স্পেসার */
@@ -303,10 +303,13 @@ flex-shrink:0
 
 /* Translation Button */
 #translateButton {
-    flex: 0 0 30px;
-    width: 30px;
-    min-width: 30px;
-    height: 28px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 21;
+    width: var(--translate-width, 22px);
+    min-width: var(--translate-width, 22px);
+    height: var(--translate-height, 22px);
     padding: 0;
     border: none;
     outline: none;
@@ -314,7 +317,8 @@ flex-shrink:0
     background: transparent;
     overflow: hidden;
     box-sizing: border-box;
-
+    touch-action: manipulation;
+    pointer-events: auto;
     transform: translate(
         var(--translate-position, 0px),
         var(--translate-vertical, 0px)
@@ -323,10 +327,13 @@ flex-shrink:0
 
 /* Voice Button */
 #voiceButton {
-    flex: 0 0 30px;
-    width: 30px;
-    min-width: 30px;
-    height: 28px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 21;
+    width: var(--voice-width, 22px);
+    min-width: var(--voice-width, 22px);
+    height: var(--voice-height, 22px);
     padding: 0;
     border: none;
     outline: none;
@@ -334,7 +341,8 @@ flex-shrink:0
     background: transparent;
     overflow: hidden;
     box-sizing: border-box;
-
+    touch-action: manipulation;
+    pointer-events: auto;
     transform: translate(
         var(--voice-position, 0px),
         var(--voice-vertical, 0px)
@@ -352,18 +360,18 @@ flex-shrink:0
 <body>
 
 <div id="suggestionLayer">
+    <button id="translateButton" type="button" title="স্বয়ংক্রিয় অনুবাদ" aria-pressed="false">
+        <img src="images/translate.png" alt="স্বয়ংক্রিয় অনুবাদ">
+    </button>
+
+    <button id="voiceButton" type="button" title="ভয়েস টাইপিং">
+        <img src="images/voice.png" alt="ভয়েস টাইপিং">
+    </button>
+
     <div id="suggestionSlots"></div>
 </div>
 
 <div class="keyboard" id="keyboard">
-
-    <button id="translateButton" type="button" title="অনুবাদ">
-        <img src="images/translate.png" alt="অনুবাদ">
-    </button>
-
-    <button id="voiceButton" type="button" title="ভয়েস">
-        <img src="images/voice.png" alt="ভয়েস">
-    </button>
 
     <div id="emojiPanel">
         <div id="emojiHeader">
@@ -392,89 +400,21 @@ flex-shrink:0
 
 
 
-/* বাংলা Voice Recognition */
-
+/* Android Native Voice Recognition */
 const voiceButton = document.getElementById("voiceButton");
 
-const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-let recognition = null;
-let isVoiceActive = false;
-
 if (voiceButton) {
-
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-
-        alert("Chrome Microphone API পাওয়া যায়নি।");
-
-    } else if (!SpeechRecognition) {
-
-        alert("Chrome Speech Recognition সমর্থন করছে না।");
-
-    } else {
-
-        recognition = new SpeechRecognition();
-
-        recognition.lang = "bn-BD";
-        recognition.continuous = false;
-        recognition.interimResults = false;
-
-        recognition.onstart = () => {
-            isVoiceActive = true;
-            voiceButton.textContent = "🔴";
-        };
-
-        recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-
-            if (transcript) {
-                typeText(transcript);
-            }
-        };
-
-        recognition.onerror = (event) => {
-            console.error("Voice Error:", event.error);
-            isVoiceActive = false;
-            voiceButton.textContent = "🎙";
-        };
-
-        recognition.onend = () => {
-            isVoiceActive = false;
-            voiceButton.textContent = "🎙";
-        };
-
-        voiceButton.addEventListener("click", async () => {
-
-            if (isVoiceActive) {
-                recognition.stop();
-                return;
-            }
-
-            try {
-                const stream =
-                    await navigator.mediaDevices.getUserMedia({
-                        audio: true
-                    });
-
-                stream.getTracks().forEach(track => track.stop());
-
-                recognition.start();
-
-            } catch (error) {
-                console.error("Microphone Error:", error);
-
-                alert("Microphone Error: " + error.message);
-            }
-
-        });
-    }
+    voiceButton.addEventListener("click", () => {
+        if (window.AndroidImeBridge &&
+            typeof AndroidImeBridge.startVoiceRecognition === "function") {
+            AndroidImeBridge.startVoiceRecognition(currentLanguage);
+        } else {
+            console.error("Android voice bridge is not ready.");
+        }
+    });
 }
 
 
-/* বাংলা Voice Recognition */
 
 // আপনার আগের Voice Recognition কোড
 // এখানে কোনো পরিবর্তন করবেন না

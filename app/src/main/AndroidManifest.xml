@@ -8,6 +8,11 @@
         android:supportsRtl="true">
 
         <activity
+            android:name=".VoiceRecognitionActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
 
