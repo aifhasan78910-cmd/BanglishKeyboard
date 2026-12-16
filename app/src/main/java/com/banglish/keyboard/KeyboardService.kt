@@ -18,7 +18,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.ceil
@@ -196,27 +195,7 @@ override fun onCreateInputView(): View {
             ViewGroup.LayoutParams.MATCH_PARENT
         )
     )
-
-    // ANDROID_VIEW_TEST_START
-    val nativeTest = TextView(this).apply {
-        text = "ANDROID VIEW OK"
-        setTextColor(Color.WHITE)
-        setBackgroundColor(Color.RED)
-        textSize = 20f
-        gravity = android.view.Gravity.CENTER
-    }
-
-    container.addView(
-        nativeTest,
-        FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(55),
-            android.view.Gravity.TOP
-        )
-    )
-    // ANDROID_VIEW_TEST_END
-
-    container.minimumHeight = dp(finalHeight)
+container.minimumHeight = dp(finalHeight)
     container.layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         dp(finalHeight)
