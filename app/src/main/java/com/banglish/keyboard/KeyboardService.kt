@@ -135,6 +135,14 @@ class KeyboardService : InputMethodService() {
                     )
                 }
 
+                override fun onPageStarted(
+                    view: WebView?,
+                    url: String?,
+                    favicon: android.graphics.Bitmap?
+                ) {
+                    Log.i(diagnosticTag, "WEBVIEW page started: $url")
+                }
+
                 override fun onPageFinished(
                     view: WebView?,
                     url: String?
@@ -142,6 +150,17 @@ class KeyboardService : InputMethodService() {
                     Log.i(
                         diagnosticTag,
                         "WEBVIEW page finished: $url"
+                    )
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: android.webkit.WebResourceError?
+                ) {
+                    Log.e(
+                        diagnosticTag,
+                        "WEBVIEW ERROR: ${error?.errorCode} ${error?.description} URL=${request?.url}"
                     )
                 }
             }
