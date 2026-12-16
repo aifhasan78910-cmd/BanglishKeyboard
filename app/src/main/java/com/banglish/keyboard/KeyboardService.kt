@@ -43,8 +43,6 @@ class KeyboardService : InputMethodService() {
     private var lastKeyboardActionAt = 0L
 
     private var webView: WebView? = null
-    private var keyboardContainer: FrameLayout? = null
-    private var keyboardHeightPx: Int = 0
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun dp(value: Int): Int {
@@ -109,8 +107,6 @@ class KeyboardService : InputMethodService() {
 
 
 
-        keyboardContainer = container
-        keyboardHeightPx = dp(finalHeight)
 
         val browser = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -204,61 +200,7 @@ class KeyboardService : InputMethodService() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-
-
-        // Android IME Window-এর উচ্চতা নির্ধারণ
-        container.minimumHeight = dp(finalHeight)
-        container.layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(finalHeight)
-        )
-        container.post {
-            window.window?.setLayout(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(finalHeight)
-            )
-            container.requestLayout()
-            webView?.requestLayout()
-        }
-
-        return container
-    }
-
-    private fun applyKeyboardWindowHeight() {
-        val height = keyboardHeightPx
-        if (height <= 0) return
-
-        mainHandler.post {
-            window.window?.setLayout(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                height
-            )
-
-            keyboardContainer?.let { container ->
-                container.layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    height
-                )
-                container.minimumHeight = height
-                container.requestLayout()
-            }
-
-            webView?.requestLayout()
-            webView?.invalidate()
-        }
-    }
-
-    override fun onWindowShown() {
-        super.onWindowShown()
-        applyKeyboardWindowHeight()
-    }
-
-    override fun onStartInputView(
-        info: android.view.inputmethod.EditorInfo?,
-        restarting: Boolean
-    ) {
-        super.onStartInputView(info, restarting)
-        applyKeyboardWindowHeight()
+return container
     }
 
     private fun updateComposition() {
