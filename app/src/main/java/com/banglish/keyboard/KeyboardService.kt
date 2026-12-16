@@ -657,7 +657,6 @@ return container
         }
 
         webView = null
-        keyboardContainer = null
         if (activeInstance === this) {
             activeInstance = null
         }
