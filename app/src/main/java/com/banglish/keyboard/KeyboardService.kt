@@ -107,7 +107,7 @@ override fun onCreateInputView(): View {
 
     val browser = WebView(this).apply {
         setBackgroundColor(Color.BLACK)
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
         visibility = View.VISIBLE
         alpha = 1f
