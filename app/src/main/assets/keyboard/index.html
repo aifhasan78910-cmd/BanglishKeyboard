@@ -420,46 +420,7 @@ if (voiceButton) {
 // এখানে কোনো পরিবর্তন করবেন না
 
 
-/* Keyboard On-Screen Debug Test */
-(function(){
-    const panel = document.createElement("div");
-    panel.id = "keyboardDebugPanel";
-    panel.style.cssText = "position:fixed;top:48px;left:5px;right:5px;max-height:42%;overflow:auto;z-index:999999;background:#171717;color:#00ff88;border:2px solid #00ff88;border-radius:7px;padding:9px;font:12px monospace;white-space:pre-wrap;pointer-events:none;";
-    panel.textContent = "DEBUG: JavaScript started";
-    document.body.appendChild(panel);
 
-    function debug(message){
-        panel.textContent += "\n" + message;
-    }
-
-    window.addEventListener("error", function(e){
-        debug("ERROR: " + e.message + " | LINE: " + e.lineno);
-    });
-
-    window.addEventListener("unhandledrejection", function(e){
-        debug("PROMISE ERROR: " + e.reason);
-    });
-
-    window.addEventListener("load", function(){
-        const keyboard = document.getElementById("keyboard");
-        debug("PAGE LOADED");
-        debug("Keyboard exists: " + Boolean(keyboard));
-        debug("Key buttons: " + document.querySelectorAll(".key").length);
-        debug("Window width: " + window.innerWidth);
-        debug("Window height: " + window.innerHeight);
-
-        if(keyboard){
-            debug("Keyboard width: " + keyboard.offsetWidth);
-            debug("Keyboard height: " + keyboard.offsetHeight);
-            debug("Keyboard display: " + getComputedStyle(keyboard).display);
-        }
-    });
-
-    setTimeout(function(){
-        debug("5 SECOND CHECK");
-        debug("Total keys: " + document.querySelectorAll(".key").length);
-    }, 5000);
-})();
 
 const IMAGE_FOLDER="images/";
 
