@@ -124,6 +124,7 @@
                 "Images: " + images.length + ", Broken: " + broken);
 
             const bridge = typeof window.AndroidImeBridge !== "undefined";
+let dictionaryTest = null;
 
             add("Android Bridge",
                 bridge ? "OK" : "ERROR",
@@ -148,9 +149,25 @@
                     typeof b.toggleAutoTranslation === "function" ? "OK" : "ERROR",
                     "Auto Translation method পরীক্ষা");
 
-                add("Dictionary Engine",
-                    "WAITING",
-                    "Native Dictionary-এর কার্যকারিতা আলাদাভাবে পরীক্ষা প্রয়োজন");
+                try {
+                    dictionaryTest = JSON.parse(b.getDictionaryDiagnostics());
+
+                    const dictionaryOK =
+                        dictionaryTest.loaded === true &&
+                        dictionaryTest.wordCount > 0 &&
+                        dictionaryTest.banglishToBangla === "আমি" &&
+                        typeof dictionaryTest.banglaToBanglish === "string" &&
+                        dictionaryTest.banglaToBanglish.length > 0;
+
+                    add("Dictionary Engine",
+                        dictionaryOK ? "OK" : "ERROR",
+                        "Loaded: " + dictionaryTest.loaded +
+                        ", Words: " + dictionaryTest.wordCount +
+                        ", ami → " + dictionaryTest.banglishToBangla +
+                        ", আমি → " + dictionaryTest.banglaToBanglish);
+                } catch (error) {
+                    add("Dictionary Engine", "ERROR", String(error));
+                }
             } else {
                 add("Typing Bridge", "ERROR", "Android Bridge নেই");
                 add("Translation Bridge", "ERROR", "Android Bridge নেই");
@@ -167,10 +184,23 @@
                 document.getElementById("voiceButton") ? "OK" : "ERROR",
                 "voiceButton পরীক্ষা");
 
+            const suggestionsFunctionOK =
+                typeof window.refreshNativeSuggestions === "function";
+
+            const suggestionsDataOK =
+                dictionaryTest !== null &&
+                dictionaryTest.banglaSuggestions &&
+                dictionaryTest.banglaSuggestions.length > 0 &&
+                dictionaryTest.banglishSuggestions &&
+                dictionaryTest.banglishSuggestions.length > 0;
+
             add("Suggestions Function",
-                typeof window.refreshNativeSuggestions === "function"
-                    ? "OK" : "ERROR",
-                "refreshNativeSuggestions পরীক্ষা");
+                suggestionsFunctionOK && suggestionsDataOK ? "OK" : "ERROR",
+                "Function: " + suggestionsFunctionOK +
+                ", Bangla suggestions: " +
+                (dictionaryTest?.banglaSuggestions?.length || 0) +
+                ", Banglish suggestions: " +
+                (dictionaryTest?.banglishSuggestions?.length || 0));
 
             add("Translation Engine",
                 "WAITING",

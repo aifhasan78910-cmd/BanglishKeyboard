@@ -20,6 +20,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
 import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.ceil
 
 class KeyboardService : InputMethodService() {
@@ -578,6 +579,26 @@ private fun updateComposition() {
     }
 
     private inner class KeyboardBridge {
+
+        @JavascriptInterface
+        fun getDictionaryDiagnostics(): String {
+            val result = JSONObject()
+
+            try {
+                result.put("loaded", DictionaryManager.isLoaded())
+                result.put("wordCount", DictionaryManager.getWordCount())
+                result.put("banglishToBangla", DictionaryManager.transliterate("ami"))
+                result.put("banglaToBanglish", DictionaryManager.toBanglish("আমি"))
+                result.put("banglaSuggestions",
+                    JSONArray(DictionaryManager.getBanglaSuggestions("ami")))
+                result.put("banglishSuggestions",
+                    JSONArray(DictionaryManager.getBanglishSuggestions("আমি")))
+            } catch (e: Exception) {
+                result.put("error", e.message ?: "Unknown error")
+            }
+
+            return result.toString()
+        }
 
         @JavascriptInterface
         fun typeText(text: String, language: String) {
