@@ -7,6 +7,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputConnection
@@ -19,6 +20,8 @@ import org.json.JSONArray
 import kotlin.math.ceil
 
 class KeyboardService : InputMethodService() {
+
+    private val diagnosticTag = "BanglishIME"
 
     @Volatile
     private var currentText = ""
@@ -49,6 +52,7 @@ class KeyboardService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.i(diagnosticTag, "SERVICE onCreate")
         DictionaryManager.load(this)
         loadSettings()
     }
@@ -63,6 +67,7 @@ class KeyboardService : InputMethodService() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreateInputView(): View {
+        Log.i(diagnosticTag, "VIEW onCreateInputView START")
 
         loadSettings()
 
@@ -127,6 +132,16 @@ class KeyboardService : InputMethodService() {
                         url.startsWith(
                             "file:///android_asset/keyboard/"
                         ) || url == "about:blank"
+                    )
+                }
+
+                override fun onPageFinished(
+                    view: WebView?,
+                    url: String?
+                ) {
+                    Log.i(
+                        diagnosticTag,
+                        "WEBVIEW page finished: $url"
                     )
                 }
             }
@@ -559,6 +574,7 @@ class KeyboardService : InputMethodService() {
         restarting: Boolean
     ) {
         super.onStartInput(attribute, restarting)
+        Log.i(diagnosticTag, "INPUT onStartInput")
 
         currentText = ""
         handlingPaste = false
@@ -566,6 +582,7 @@ class KeyboardService : InputMethodService() {
 
     override fun onFinishInput() {
         super.onFinishInput()
+        Log.i(diagnosticTag, "INPUT onFinishInput")
 
         currentText = ""
         handlingPaste = false
@@ -573,6 +590,7 @@ class KeyboardService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        Log.i(diagnosticTag, "SERVICE onDestroy")
 
         webView?.let { browser ->
             browser.stopLoading()
