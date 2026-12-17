@@ -9,18 +9,53 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#000;overflow:hidden;font-family:Arial,sans-serif}
 /* সাজেশন লেয়ার: ইঞ্জিন পরে যুক্ত হবে */
-#suggestionLayer{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;padding:5px 6px;background:#292929;z-index:20}
-#translateButton{flex:0 0 38px;height:34px;border:1px solid #666;border-radius:5px;background:#222;color:#fff;font-size:15px}
-#voiceButton{
+#suggestionLayer{
+position:fixed;
+left:0;
+right:0;
+top:0;
+height:38px;
+display:flex;
+align-items:center;
+gap:5px;
+padding:0px 6px 6px;
+background:#292929;
+z-index:20;
+}
+#translateButton{margin-right:auto;
 flex:0 0 38px;
+width:38px;
 height:34px;
+margin-right:5px;
+position:relative;
+}
+#voiceButton{margin-left:auto;
+flex:0 0 38px;
+width:38px;
+height:34px;
+position:relative;
+margin-right:5px;
 border:1px solid #666;
 border-radius:5px;
 background:#222;
 color:#fff;
 font-size:15px
 }
-#suggestionSlots{position:absolute;left:0;right:0;top:5px;flex:1;min-width:0;display:flex;gap:5px;height:34px;padding:0 80px 0 42px;z-index:20;pointer-events:auto}
+#suggestionSlots{
+position:absolute;
+left:88px;
+right:6px;
+top:5px;
+width:auto;
+flex:1;
+min-width:0;
+display:flex;
+gap:5px;
+height:34px;
+padding:0;
+z-index:20;
+pointer-events:auto
+}
 .suggestion-slot{flex:1;min-width:0;border:0;border-radius:4px;background:#171717;color:#fff;overflow:hidden;font-size:13px}
 
 /* কিবোর্ডের নিচে ফাঁকা স্পেসার */
@@ -90,6 +125,18 @@ font-weight:bold;
 pointer-events:none
 }
 
+/* Popup Main Container */
+#popup{
+    position:fixed;
+    display:none;
+    z-index:9999;
+    pointer-events:none;
+    overflow:visible;
+    box-sizing:border-box;
+    background:transparent;
+}
+
+/* Popup Option */
 /* Popup Option */
 .popup-option{
     position:relative;
@@ -303,50 +350,46 @@ flex-shrink:0
 
 /* Translation Button */
 #translateButton {
-    position: absolute;
-    left: 0;
-    top: 0;
+    position: relative;
     z-index: 21;
-    width: var(--translate-width, 22px);
-    min-width: var(--translate-width, 22px);
-    height: var(--translate-height, 22px);
+    flex: 0 0 38px;
+    left: auto;
+    top: auto;
+    width: 38px;
+    min-width: 38px;
+    height: 34px;
     padding: 0;
     border: none;
     outline: none;
-    border-radius: 0;
+    border-radius: 5px;
     background: transparent;
     overflow: hidden;
     box-sizing: border-box;
     touch-action: manipulation;
     pointer-events: auto;
-    transform: translate(
-        var(--translate-position, 0px),
-        var(--translate-vertical, 0px)
-    );
+    transform: none;
 }
 
 /* Voice Button */
 #voiceButton {
-    position: absolute;
-    left: 0;
-    top: 0;
+    position: relative;
     z-index: 21;
-    width: var(--voice-width, 22px);
-    min-width: var(--voice-width, 22px);
-    height: var(--voice-height, 22px);
+    flex: 0 0 38px;
+    left: auto;
+    top: auto;
+    width: 38px;
+    min-width: 38px;
+    height: 34px;
     padding: 0;
     border: none;
     outline: none;
-    border-radius: 0;
+    border-radius: 5px;
     background: transparent;
     overflow: hidden;
     box-sizing: border-box;
     touch-action: manipulation;
     pointer-events: auto;
-    transform: translate(
-        var(--voice-position, 0px),
-        var(--voice-vertical, 0px)
-    );
+    transform: none;
 }
 
 #translateButton.auto-translation-on {
@@ -428,6 +471,43 @@ const keyboard=document.getElementById("keyboard");
 const popup=document.getElementById("popup");
 const suggestionSlots=document.getElementById("suggestionSlots");
 const translateButton=document.getElementById("translateButton");
+
+/* সাজেশন লেয়ারকে কিবোর্ডের ঠিক ওপরে রাখা */
+const suggestionLayer = document.getElementById("suggestionLayer");
+
+function positionSuggestionLayer(){
+    if(!keyboard || !suggestionLayer) return;
+
+    const keyboardRect = keyboard.getBoundingClientRect();
+    const layerHeight = suggestionLayer.offsetHeight || 44;
+
+    suggestionLayer.style.top =
+        Math.max(0, keyboardRect.top - layerHeight + 52.5) + "px";
+
+    suggestionLayer.style.bottom = "auto";
+}
+
+window.addEventListener("resize",()=>{
+    requestAnimationFrame(positionSuggestionLayer);
+});
+
+window.addEventListener("orientationchange",()=>{
+    setTimeout(positionSuggestionLayer,150);
+});
+
+if("ResizeObserver" in window){
+    const suggestionPositionObserver = new ResizeObserver(()=>{
+        positionSuggestionLayer();
+    });
+    suggestionPositionObserver.observe(keyboard);
+}
+
+window.addEventListener("load",()=>{
+    requestAnimationFrame(positionSuggestionLayer);
+});
+
+requestAnimationFrame(positionSuggestionLayer);
+
 
 function refreshNativeSuggestions(){
     if(!suggestionSlots || !window.AndroidImeBridge) return;
@@ -626,36 +706,36 @@ const LONG_PRESS_TIME=450;
 
 /* বাংলা প্রথম লেআউট */
 const keys=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"ঙ",a:"ং",image:"key-1.png",altImages:["thwo-1.png"]},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"য",a:"য়",image:"key-2.png",altImages:["01_য়.png"]},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"ড",a:"ঢ",image:"key-3.png",altImages:["thwo-3.png"]},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"প",a:"ফ",image:"key-4.png",altImages:["thwo-4.png"]},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"ট",a:"ঠ",image:"key-5.png",altImages:["thwo-5.png"]},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"চ",a:"ছ",image:"key-6.png",altImages:["thwo-6.png"]},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"জ",a:"ঝ",image:"key-7.png",altImages:["thwo-7.png"]},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"হ",a:"ঞ",image:"key-8.png",altImages:["thwo-8.png"]},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"গ",a:"ঘ",image:"key-9.png",altImages:["thwo-9.png"]},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"ড়",a:"ঢ়",image:"key-10.png",altImages:["thwo-10.png"]},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"ঙ",a:"ং",image:"key-1.png",altImages:["thwo-1.png"]},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"য",a:"য়",image:"key-2.png",altImages:["01_য়.png"]},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"ড",a:"ঢ",image:"key-3.png",altImages:["thwo-3.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"প",a:"ফ",image:"key-4.png",altImages:["thwo-4.png"]},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"ট",a:"ঠ",image:"key-5.png",altImages:["thwo-5.png"]},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"চ",a:"ছ",image:"key-6.png",altImages:["thwo-6.png"]},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"জ",a:"ঝ",image:"key-7.png",altImages:["thwo-7.png"]},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"হ",a:"ঞ",image:"key-8.png",altImages:["thwo-8.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"গ",a:"ঘ",image:"key-9.png",altImages:["thwo-9.png"]},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"ড়",a:"ঢ়",image:"key-10.png",altImages:["thwo-10.png"]},
 
-{x:5.74,y:37.50,w:8.43,h:18.88,t:"ৃ",a:"ঐ",image:"key-11.png",altImages:["02_ঐ.png"]},
-{x:15.74,y:37.50,w:8.43,h:18.88,t:"ু",a:"উ",image:"key-12.png",altImages:["03_উ.png"]},
-{x:25.74,y:37.50,w:8.43,h:18.88,t:"ি",a:"ই",image:"key-13.png",altImages:["04_ই.png"]},
-{x:35.74,y:37.50,w:8.43,h:18.88,t:"ব",a:"ভ",image:"key-14.png",altImages:["thwo-14.png"]},
-{x:45.74,y:37.50,w:8.43,h:18.88,t:"্",a:"়",image:"key-15.png",altImages:["05_nukta.png"]},
-{x:55.74,y:37.50,w:8.43,h:18.88,t:"া",a:"আ",image:"key-16.png",altImages:["06_আ.png"]},
-{x:65.74,y:37.50,w:8.43,h:18.88,t:"ক",a:"খ",image:"key-17.png",altImages:["thwo-17.png"]},
-{x:75.74,y:37.50,w:8.43,h:18.88,t:"ত",a:"ৎ",image:"key-18.png",altImages:["07_ৎ.png"]},
-{x:85.74,y:37.50,w:8.43,h:18.88,t:"দ",a:"ধ",image:"key-19.png",altImages:["thwo-19.png"]},
+{x:5.74,y:35.29,w:8.43,h:18.88,t:"ৃ",a:"ঐ",image:"key-11.png",altImages:["02_ঐ.png"]},
+{x:15.74,y:35.29,w:8.43,h:18.88,t:"ু",a:"উ",image:"key-12.png",altImages:["03_উ.png"]},
+{x:25.74,y:35.29,w:8.43,h:18.88,t:"ি",a:"ই",image:"key-13.png",altImages:["04_ই.png"]},
+{x:35.74,y:35.29,w:8.43,h:18.88,t:"ব",a:"ভ",image:"key-14.png",altImages:["thwo-14.png"]},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"্",a:"়",image:"key-15.png",altImages:["05_nukta.png"]},
+{x:55.74,y:35.29,w:8.43,h:18.88,t:"া",a:"আ",image:"key-16.png",altImages:["06_আ.png"]},
+{x:65.74,y:35.29,w:8.43,h:18.88,t:"ক",a:"খ",image:"key-17.png",altImages:["thwo-17.png"]},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"ত",a:"ৎ",image:"key-18.png",altImages:["07_ৎ.png"]},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"দ",a:"ধ",image:"key-19.png",altImages:["thwo-19.png"]},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"key-200.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"ঁ",a:"ঃ",image:"key-21.png",altImages:["thwo-21.png"]},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"ো",a:"ও",image:"key-220.png",altImages:["08_ও.png"]},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"ে",a:"এ",image:"key-22.png",altImages:["09_এ.png"]},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"র",a:"ল",image:"key-23.png",altImages:["10_ল.png"]},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"ন",a:"ণ",image:"key-24.png",altImages:[""]},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"স",a:"ষ",image:"key-25.png",altImages:[""]},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"ম",a:"শ",image:"key-26.png",altImages:[""]},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"key-27.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"key-200.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"ঁ",a:"ঃ",image:"key-21.png",altImages:["thwo-21.png"]},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"ো",a:"ও",image:"key-220.png",altImages:["08_ও.png"]},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"ে",a:"এ",image:"key-22.png",altImages:["09_এ.png"]},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"র",a:"ল",image:"key-23.png",altImages:["10_ল.png"]},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"ন",a:"ণ",image:"key-24.png",altImages:[""]},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"স",a:"ষ",image:"key-25.png",altImages:[""]},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"ম",a:"শ",image:"key-26.png",altImages:[""]},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"key-27.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"?১২৩",special:"number",image:"key-29.png"},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"key-100.png"},
@@ -668,36 +748,36 @@ const keys=[
 
 /* বাংলা দ্বিতীয় লেআউট */
 const alternateKeys=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"ং",image:"thwo-1.png"},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"্য",image:"thwo-2.png"},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"ঢ",image:"thwo-3.png"},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"ফ",image:"thwo-4.png"},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"ঠ",image:"thwo-5.png"},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"ছ",image:"thwo-6.png"},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"ঝ",image:"thwo-7.png"},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"ঞ",image:"thwo-8.png"},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"ঘ",image:"thwo-9.png"},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"ঢ়",image:"thwo-10.png"},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"ং",image:"thwo-1.png"},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"্য",image:"thwo-2.png"},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"ঢ",image:"thwo-3.png"},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"ফ",image:"thwo-4.png"},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"ঠ",image:"thwo-5.png"},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"ছ",image:"thwo-6.png"},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"ঝ",image:"thwo-7.png"},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"ঞ",image:"thwo-8.png"},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"ঘ",image:"thwo-9.png"},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"ঢ়",image:"thwo-10.png"},
 
-{x:5.74,y:37.50,w:8.43,h:18.88,t:"ঋ",image:"thwo-11.png"},
-{x:15.74,y:37.50,w:8.43,h:18.88,t:"ূ",a:"ঊ",image:"thwo-12.png",altImages:["11_ঊ.png"]},
-{x:25.74,y:37.50,w:8.43,h:18.88,t:"ী",a:"ঈ",image:"thwo-13.png",altImages:["12_ঈ.png"]},
-{x:35.74,y:37.50,w:8.43,h:18.88,t:"ভ",image:"thwo-14.png"},
-{x:45.74,y:37.50,w:8.43,h:18.88,t:"র্",image:"thwo-15.png"},
-{x:55.74,y:37.50,w:8.43,h:18.88,t:"অ",image:"thwo-16.png"},
-{x:65.74,y:37.50,w:8.43,h:18.88,t:"খ",image:"thwo-17.png"},
-{x:75.74,y:37.50,w:8.43,h:18.88,t:"থ",image:"thwo-18.png"},
-{x:85.74,y:37.50,w:8.43,h:18.88,t:"ধ",image:"thwo-19.png"},
+{x:5.74,y:35.29,w:8.43,h:18.88,t:"ঋ",image:"thwo-11.png"},
+{x:15.74,y:35.29,w:8.43,h:18.88,t:"ূ",a:"ঊ",image:"thwo-12.png",altImages:["11_ঊ.png"]},
+{x:25.74,y:35.29,w:8.43,h:18.88,t:"ী",a:"ঈ",image:"thwo-13.png",altImages:["12_ঈ.png"]},
+{x:35.74,y:35.29,w:8.43,h:18.88,t:"ভ",image:"thwo-14.png"},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"র্",image:"thwo-15.png"},
+{x:55.74,y:35.29,w:8.43,h:18.88,t:"অ",image:"thwo-16.png"},
+{x:65.74,y:35.29,w:8.43,h:18.88,t:"খ",image:"thwo-17.png"},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"থ",image:"thwo-18.png"},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"ধ",image:"thwo-19.png"},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"ঃ",image:"thwo-21.png"},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"ৌ",a:"ঔ",image:"thwo-220.png",altImages:["13_ঔ.png"]},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"ৈ",a:"ঐ",image:"thwo-22.png",altImages:["02_ঐ.png"]},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"্র",image:"thwo-23.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"ণ",image:"thwo-24.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"ষ",image:"thwo-25.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"শ",image:"thwo-26.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"ঃ",image:"thwo-21.png"},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"ৌ",a:"ঔ",image:"thwo-220.png",altImages:["13_ঔ.png"]},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"ৈ",a:"ঐ",image:"thwo-22.png",altImages:["02_ঐ.png"]},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"্র",image:"thwo-23.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"ণ",image:"thwo-24.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"ষ",image:"thwo-25.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"শ",image:"thwo-26.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"?১২৩",special:"number",image:"thwo-29.png"},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"thwo-100.png"},
@@ -709,36 +789,36 @@ const alternateKeys=[
 ];
 /* ইংরেজি ছোট হাতের লেআউট */
 const englishKeys=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"q",a:"1",image:"english-1.png",altImages:["number-en-1.png"]},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"w",a:"2",image:"english-2.png",altImages:["number-en-2.png"]},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"e",a:"3",image:"english-3.png",altImages:["number-en-3.png"]},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"r",a:"4",image:"english-4.png",altImages:["number-en-4.png"]},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"t",a:"5",image:"english-5.png",altImages:["number-en-5.png"]},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"y",a:"6",image:"english-6.png",altImages:["number-en-6.png"]},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"u",a:"7",image:"english-7.png",altImages:["number-en-7.png"]},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"i",a:"8",image:"english-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"o",a:"9",image:"english-9.png",altImages:["number-en-9.png"]},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"p",a:"0",image:"english-10.png",altImages:["number-en-10.png"]},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"q",a:"1",image:"english-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"w",a:"2",image:"english-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"e",a:"3",image:"english-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"r",a:"4",image:"english-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"t",a:"5",image:"english-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"y",a:"6",image:"english-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"u",a:"7",image:"english-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"i",a:"8",image:"english-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"o",a:"9",image:"english-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"p",a:"0",image:"english-10.png",altImages:["number-en-10.png"]},
 
-{x:5.74,y:37.50,w:8.43,h:18.88,t:"a",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"english-11.png",altImages:[""]},
-{x:15.74,y:37.50,w:8.43,h:18.88,t:"s",alts:["#","ß","$","š","ś"],image:"english-12.png"},
-{x:25.74,y:37.50,w:8.43,h:18.88,t:"d",alts:["&","|"],image:"english-13.png"},
-{x:35.74,y:37.50,w:8.43,h:18.88,t:"f",alts:["","^"],image:"english-14.png"},
-{x:45.74,y:37.50,w:8.43,h:18.88,t:"g",alts:["-","_","~"],image:"english-15.png"},
-{x:55.74,y:37.50,w:8.43,h:18.88,t:"h",a:"!",image:"english-16.png"},
-{x:65.74,y:37.50,w:8.43,h:18.88,t:"j",a:"?",image:"english-17.png"},
-{x:75.74,y:37.50,w:8.43,h:18.88,t:"k",alts:["(","{","["],image:"english-18.png"},
-{x:85.74,y:37.50,w:8.43,h:18.88,t:"l",alts:[")","}","]"],image:"english-19.png"},
+{x:5.74,y:35.29,w:8.43,h:18.88,t:"a",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"english-11.png",altImages:[""]},
+{x:15.74,y:35.29,w:8.43,h:18.88,t:"s",alts:["#","ß","$","š","ś"],image:"english-12.png"},
+{x:25.74,y:35.29,w:8.43,h:18.88,t:"d",alts:["&","|"],image:"english-13.png"},
+{x:35.74,y:35.29,w:8.43,h:18.88,t:"f",alts:["","^"],image:"english-14.png"},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"g",alts:["-","_","~"],image:"english-15.png"},
+{x:55.74,y:35.29,w:8.43,h:18.88,t:"h",a:"!",image:"english-16.png"},
+{x:65.74,y:35.29,w:8.43,h:18.88,t:"j",a:"?",image:"english-17.png"},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"k",alts:["(","{","["],image:"english-18.png"},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"l",alts:[")","}","]"],image:"english-19.png"},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"english-20.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"z",alts:['"',"❝","❞"],image:"english-21.png"},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"x",a:"X",image:"english-22.png"},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"c",a:"C",image:"english-23.png"},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"v",a:"V",image:"english-24.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"b",alts:["'","`"],image:"english-25.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"n",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"english-26.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"m",alts:["/",'"'],image:"english-27.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"english-20.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"z",alts:['"',"❝","❞"],image:"english-21.png"},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"x",a:"X",image:"english-22.png"},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"c",a:"C",image:"english-23.png"},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"v",a:"V",image:"english-24.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"b",alts:["'","`"],image:"english-25.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"n",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"english-26.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"m",alts:["/",'"'],image:"english-27.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"?123",special:"number",image:"english-29.png"},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"english-30.png"},
@@ -751,36 +831,36 @@ const englishKeys=[
 
 /* ইংরেজি বড় হাতের লেআউট */
 const englishUpperKeys=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"Q",a:"1",image:"englishUpper-1.png",altImages:["number-en-1.png"]},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"W",a:"2",image:"englishUpper-2.png",altImages:["number-en-2.png"]},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"E",a:"3",image:"englishUpper-3.png",altImages:["number-en-3.png"]},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"R",a:"4",image:"englishUpper-4.png",altImages:["number-en-4.png"]},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"T",a:"5",image:"englishUpper-5.png",altImages:["number-en-5.png"]},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"Y",a:"6",image:"englishUpper-6.png",altImages:["number-en-6.png"]},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"U",a:"7",image:"englishUpper-7.png",altImages:["number-en-7.png"]},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"I",a:"8",image:"englishUpper-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"O",a:"9",image:"englishUpper-9.png",altImages:["number-en-9.png"]},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"P",a:"0",image:"englishUpper-10.png",altImages:["number-en-10.png"]},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"Q",a:"1",image:"englishUpper-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"W",a:"2",image:"englishUpper-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"E",a:"3",image:"englishUpper-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"R",a:"4",image:"englishUpper-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"T",a:"5",image:"englishUpper-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"Y",a:"6",image:"englishUpper-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"U",a:"7",image:"englishUpper-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"I",a:"8",image:"englishUpper-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"O",a:"9",image:"englishUpper-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"P",a:"0",image:"englishUpper-10.png",altImages:["number-en-10.png"]},
 
-{x:5.74,y:37.50,w:8.43,h:18.88,t:"A",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"englishUpper-11.png"},
-{x:15.74,y:37.50,w:8.43,h:18.88,t:"S",alts:["#","ß","$","š","ś"],image:"englishUpper-12.png"},
-{x:25.74,y:37.50,w:8.43,h:18.88,t:"D",alts:["&","|"],image:"englishUpper-13.png"},
-{x:35.74,y:37.50,w:8.43,h:18.88,t:"F",alts:["","^"],image:"englishUpper-14.png"},
-{x:45.74,y:37.50,w:8.43,h:18.88,t:"G",alts:["-","","~"],image:"englishUpper-15.png"},
-{x:55.74,y:37.50,w:8.43,h:18.88,t:"H",a:"!",image:"englishUpper-16.png"},
-{x:65.74,y:37.50,w:8.43,h:18.88,t:"J",a:"?",image:"englishUpper-17.png"},
-{x:75.74,y:37.50,w:8.43,h:18.88,t:"K",alts:["(","{","["],image:"englishUpper-18.png"},
-{x:85.74,y:37.50,w:8.43,h:18.88,t:"L",alts:[")","}","]"],image:"englishUpper-19.png"},
+{x:5.74,y:35.29,w:8.43,h:18.88,t:"A",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"englishUpper-11.png"},
+{x:15.74,y:35.29,w:8.43,h:18.88,t:"S",alts:["#","ß","$","š","ś"],image:"englishUpper-12.png"},
+{x:25.74,y:35.29,w:8.43,h:18.88,t:"D",alts:["&","|"],image:"englishUpper-13.png"},
+{x:35.74,y:35.29,w:8.43,h:18.88,t:"F",alts:["","^"],image:"englishUpper-14.png"},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"G",alts:["-","","~"],image:"englishUpper-15.png"},
+{x:55.74,y:35.29,w:8.43,h:18.88,t:"H",a:"!",image:"englishUpper-16.png"},
+{x:65.74,y:35.29,w:8.43,h:18.88,t:"J",a:"?",image:"englishUpper-17.png"},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"K",alts:["(","{","["],image:"englishUpper-18.png"},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"L",alts:[")","}","]"],image:"englishUpper-19.png"},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"Z",alts:['"',"❝","❞"],image:"englishUpper-21.png"},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"X",image:"englishUpper-22.png"},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"C",image:"englishUpper-23.png"},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"V",image:"englishUpper-24.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"B",alts:["'","`"],image:"englishUpper-25.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"N",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"englishUpper-26.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"M",alts:["/",'"'],image:"englishUpper-27.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"Z",alts:['"',"❝","❞"],image:"englishUpper-21.png"},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"X",image:"englishUpper-22.png"},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"C",image:"englishUpper-23.png"},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"V",image:"englishUpper-24.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"B",alts:["'","`"],image:"englishUpper-25.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"N",alts:[":","ñ","ń","ŉ","ņ","ň"],image:"englishUpper-26.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"M",alts:["/",'"'],image:"englishUpper-27.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"english-28.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"?123",special:"number",image:"english-29.png"},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:"🌐",special:"language",image:"english-30.png"},
@@ -793,37 +873,37 @@ const englishUpperKeys=[
 
 /* বাংলা সংখ্যা লেআউট */
 const numberKeysBn=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"১",a:"1",image:"number-bn-1.png",altImages:["number-en-1.png"]},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"২",a:"2",image:"number-bn-2.png",altImages:["number-en-2.png"]},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"৩",a:"3",image:"number-bn-3.png",altImages:["number-en-3.png"]},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"৪",a:"4",image:"number-bn-4.png",altImages:["number-en-4.png"]},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"৫",a:"5",image:"number-bn-5.png",altImages:["number-en-5.png"]},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"৬",a:"6",image:"number-bn-6.png",altImages:["number-en-6.png"]},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"৭",a:"7",image:"number-bn-7.png",altImages:["number-en-7.png"]},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"৮",a:"8",image:"number-bn-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"৯",a:"9",image:"number-bn-9.png",altImages:["number-en-9.png"]},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"০",a:"0",image:"number-bn-10.png",altImages:["number-en-10.png"]},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"১",a:"1",image:"number-bn-1.png",altImages:["number-en-1.png"]},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"২",a:"2",image:"number-bn-2.png",altImages:["number-en-2.png"]},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"৩",a:"3",image:"number-bn-3.png",altImages:["number-en-3.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"৪",a:"4",image:"number-bn-4.png",altImages:["number-en-4.png"]},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"৫",a:"5",image:"number-bn-5.png",altImages:["number-en-5.png"]},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"৬",a:"6",image:"number-bn-6.png",altImages:["number-en-6.png"]},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"৭",a:"7",image:"number-bn-7.png",altImages:["number-en-7.png"]},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"৮",a:"8",image:"number-bn-8.png",altImages:["number-en-8.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"৯",a:"9",image:"number-bn-9.png",altImages:["number-en-9.png"]},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"০",a:"0",image:"number-bn-10.png",altImages:["number-en-10.png"]},
 
-{x:.74,y:37.50,w:8.43,h:18.88,t:"@",image:"number-11.png"},
-{x:10.74,y:37.50,w:8.43,h:18.88,t:"#",image:"number-12.png"},
-{x:20.74,y:37.50,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","27_£.png","28_¥.png","29_₹.png","30_€.png"]},
-{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
-{x:40.74,y:37.50,w:8.43,h:18.88,t:"&",image:"number-15.png"},
-{x:50.74,y:37.50,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
-{x:60.74,y:37.50,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
-{x:70.74,y:37.50,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
-{x:80.74,y:37.50,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["38_[.png","39_{.png","40_<.png"]},
-{x:90.74,y:37.50,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_>.png"]},
+{x:.74,y:35.29,w:8.43,h:18.88,t:"@",image:"number-11.png"},
+{x:10.74,y:35.29,w:8.43,h:18.88,t:"#",image:"number-12.png"},
+{x:20.74,y:35.29,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","27_£.png","28_¥.png","29_₹.png","30_€.png"]},
+{x:30.74,y:35.29,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
+{x:40.74,y:35.29,w:8.43,h:18.88,t:"&",image:"number-15.png"},
+{x:50.74,y:35.29,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:70.74,y:35.29,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["38_[.png","39_{.png","40_<.png"]},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_>.png"]},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png"},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png"},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:";",image:"number-26.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"/",image:"number-27.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"?",alts:["𑅃","¿","؟"],image:"number-28.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png"},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png"},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:";",image:"number-26.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"/",image:"number-27.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"?",alts:["𑅃","¿","؟"],image:"number-28.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"symbol-30.png",showLabel:true},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
@@ -834,37 +914,37 @@ const numberKeysBn=[
 
 /* ইংরেজি সংখ্যা লেআউট */
 const numberKeysEn=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"1",a:"১",image:"number-en-1.png"},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"2",a:"২",image:"number-en-2.png"},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"3",a:"৩",image:"number-en-3.png"},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"4",a:"৪",image:"number-en-4.png"},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"5",a:"৫",image:"number-en-5.png"},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"6",a:"৬",image:"number-en-6.png"},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"7",a:"৭",image:"number-en-7.png"},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"8",a:"৮",image:"number-en-8.png"},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"9",a:"৯",image:"number-en-9.png"},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"0",a:"০",image:"number-en-10.png"},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"1",a:"১",image:"number-en-1.png"},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"2",a:"২",image:"number-en-2.png"},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"3",a:"৩",image:"number-en-3.png"},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"4",a:"৪",image:"number-en-4.png"},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"5",a:"৫",image:"number-en-5.png"},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"6",a:"৬",image:"number-en-6.png"},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"7",a:"৭",image:"number-en-7.png"},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"8",a:"৮",image:"number-en-8.png"},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"9",a:"৯",image:"number-en-9.png"},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"0",a:"০",image:"number-en-10.png"},
 
-{x:.74,y:37.50,w:8.43,h:18.88,t:"@",image:"number-11.png"},
-{x:10.74,y:37.50,w:8.43,h:18.88,t:"#",image:"number-12.png"},
-{x:20.74,y:37.50,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","28_¥.png","27_£.png","30_€.png","29_₹.png"]},
-{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
-{x:40.74,y:37.50,w:8.43,h:18.88,t:"&",image:"number-15.png"},
-{x:50.74,y:37.50,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
-{x:60.74,y:37.50,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
-{x:70.74,y:37.50,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
-{x:80.74,y:37.50,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["symbol-19.png","39_{.png","Rohan(1).png"]},
-{x:90.74,y:37.50,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_gt.png"]},
+{x:.74,y:35.29,w:8.43,h:18.88,t:"@",image:"number-11.png"},
+{x:10.74,y:35.29,w:8.43,h:18.88,t:"#",image:"number-12.png"},
+{x:20.74,y:35.29,w:8.43,h:18.88,t:"৳",alts:["$","¢","£","¥","₹","€"],image:"number-13.png",altImages:["26_$.png","25_¢.png","28_¥.png","27_£.png","30_€.png","29_₹.png"]},
+{x:30.74,y:35.29,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
+{x:40.74,y:35.29,w:8.43,h:18.88,t:"&",image:"number-15.png"},
+{x:50.74,y:35.29,w:8.43,h:18.88,t:"",a:"★",image:"number-16.png",altImages:["32_★.png"]},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:70.74,y:35.29,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["symbol-19.png","39_{.png","Rohan(1).png"]},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_gt.png"]},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png",altImages:["45_„.png","46_“.png","47_”.png","48_«.png","49_».png","50_❝.png","51_❞.png"]},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png",altImages:["52_‚.png","53_‘.png","54_’.png","55_‹.png","56_›.png"]},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png",altImages:["57_visarga.png"]},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:";",image:"number-26.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"/",image:"number-27.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:"?",alts:["¿","؟"],image:"number-28.png",altImages:["59_¿.png","60_؟.png"]},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:'"',alts:["„","“","”","«","»","❝","❞"],image:"number-23.png",altImages:["45_„.png","46_“.png","47_”.png","48_«.png","49_».png","50_❝.png","51_❞.png"]},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"'",alts:["‚","‘","’","‹","›"],image:"number-24.png",altImages:["52_‚.png","53_‘.png","54_’.png","55_‹.png","56_›.png"]},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:":",a:"ঃ",image:"number-25.png",altImages:["57_visarga.png"]},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:";",image:"number-26.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"/",image:"number-27.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:"?",alts:["¿","؟"],image:"number-28.png",altImages:["59_¿.png","60_؟.png"]},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"number-29.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"number-en-30.png",showLabel:true},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"number-32.png"},
@@ -875,37 +955,37 @@ const numberKeysEn=[
 
 /* বাংলা SYMBOL লেআউট */
 const symbolKeysBn=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
 
-{x:.74,y:37.50,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
-{x:10.74,y:37.50,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
-{x:20.74,y:37.50,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
-{x:30.74,y:37.50,w:8.43,h:18.88,t:"%",image:"symbol-14.png"},
-{x:40.74,y:37.50,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
-{x:50.74,y:37.50,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
-{x:60.74,y:37.50,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
-{x:70.74,y:37.50,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
-{x:80.74,y:37.50,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
-{x:90.74,y:37.50,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
+{x:.74,y:35.29,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
+{x:10.74,y:35.29,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
+{x:20.74,y:35.29,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
+{x:30.74,y:35.29,w:8.43,h:18.88,t:"%",image:"symbol-14.png"},
+{x:40.74,y:35.29,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
+{x:50.74,y:35.29,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:70.74,y:35.29,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"?১২৩",special:"numberReturn",image:"key-29.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"↔",alts:["র‍্য","‍"],image:"symbol-22.png"},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"?১২৩",special:"numberReturn",image:"key-29.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"↔",alts:["র‍্য","‍"],image:"symbol-22.png"},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"symbol-30.png",showLabel:true},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
@@ -916,37 +996,37 @@ const symbolKeysBn=[
 
 /* ইংরেজি SYMBOL লেআউট */
 const symbolKeysEn=[
-{x:.74,y:14.42,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
-{x:10.74,y:14.42,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
-{x:20.74,y:14.42,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
-{x:30.74,y:14.42,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
-{x:40.74,y:14.42,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
-{x:50.74,y:14.42,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
-{x:60.74,y:14.42,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
-{x:70.74,y:14.42,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
-{x:80.74,y:14.42,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
-{x:90.74,y:14.42,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png"},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png"},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"×",image:"symbol-8.png"},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"{",image:"symbol-9.png"},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"}",image:"symbol-10.png"},
 
-{x:.74,y:37.50,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
-{x:10.74,y:37.50,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
-{x:20.74,y:37.50,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
-{x:30.74,y:37.50,w:8.43,h:18.88,t:"℅",image:"symbol-14.png"},
-{x:40.74,y:37.50,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
-{x:50.74,y:37.50,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
-{x:60.74,y:37.50,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
-{x:70.74,y:37.50,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
-{x:80.74,y:37.50,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
-{x:90.74,y:37.50,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
+{x:.74,y:35.29,w:8.43,h:18.88,t:"→|",image:"symbol-11.png"},
+{x:10.74,y:35.29,w:8.43,h:18.88,t:"£",image:"symbol-12.png"},
+{x:20.74,y:35.29,w:8.43,h:18.88,t:"$",image:"symbol-13.png"},
+{x:30.74,y:35.29,w:8.43,h:18.88,t:"℅",image:"symbol-14.png"},
+{x:40.74,y:35.29,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png"},
+{x:50.74,y:35.29,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png"},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:70.74,y:35.29,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png"},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
 
-{x:.74,y:60.58,w:12.41,h:18.88,t:"?123",special:"numberReturn",image:"english-29.png"},
-{x:15.74,y:60.58,w:8.43,h:18.88,t:"↔",image:"symbol-22.png"},
-{x:25.74,y:60.58,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
-{x:35.74,y:60.58,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
-{x:45.74,y:60.58,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
-{x:55.74,y:60.58,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
-{x:65.74,y:60.58,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
-{x:75.74,y:60.58,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
-{x:86.76,y:60.58,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
+{x:.74,y:57.57,w:12.41,h:18.88,t:"?123",special:"numberReturn",image:"english-29.png"},
+{x:15.74,y:57.57,w:8.43,h:18.88,t:"↔",image:"symbol-22.png"},
+{x:25.74,y:57.57,w:8.43,h:18.88,t:"®",image:"symbol-23.png"},
+{x:35.74,y:57.57,w:8.43,h:18.88,t:"©",image:"symbol-24.png"},
+{x:45.74,y:57.57,w:8.43,h:18.88,t:"TM",image:"symbol-25.png"},
+{x:55.74,y:57.57,w:8.43,h:18.88,t:"",image:"symbol-26.png"},
+{x:65.74,y:57.57,w:8.43,h:18.88,t:"<",image:"symbol-27.png"},
+{x:75.74,y:57.57,w:8.43,h:18.88,t:">",image:"symbol-28.png"},
+{x:86.76,y:57.57,w:12.50,h:18.88,t:"⌫",special:"back",image:"thwo-27.png"},
 
 {x:.74,y:79.86,w:13.43,h:18.88,t:"",special:"letters",image:"number-en-30.png",showLabel:true},
 {x:15.74,y:79.86,w:8.43,h:18.88,t:",",special:"comma",image:"thwo-31.png"},
