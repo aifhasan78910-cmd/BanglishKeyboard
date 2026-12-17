@@ -13,7 +13,6 @@ import android.widget.TextView
 import android.widget.ScrollView
 import android.widget.Button
 import android.view.Gravity
-import android.app.AlertDialog
 import android.view.ViewGroup
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.EditorInfo
@@ -94,21 +93,18 @@ class KeyboardService : InputMethodService() {
         }
     }
 
-    private fun showDiagnosticReport() {
+    private fun showDiagnosticReport(container: FrameLayout) {
         val errors = synchronized(diagnosticErrors) {
             diagnosticErrors.toList()
         }
 
+        val stages = synchronized(diagnosticStages) {
+            diagnosticStages.toList()
+        }
+
         val report = buildString {
             appendLine("BANGLISH KEYBOARD DIAGNOSTIC")
-            appendLine(
-                "সময়: ${
-                    java.text.SimpleDateFormat(
-                        "dd/MM/yyyy HH:mm:ss",
-                        java.util.Locale.getDefault()
-                    ).format(java.util.Date())
-                }"
-            )
+            appendLine("সময়: ${java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}")
             appendLine()
             appendLine("ANDROID SYSTEM STATUS")
             appendLine(getSystemDiagnosticInfo())
@@ -119,62 +115,101 @@ class KeyboardService : InputMethodService() {
             appendLine("ERROR COUNT: ${errors.size}")
             appendLine()
             appendLine("STARTUP / SYSTEM EVENT HISTORY")
-
-            val stages = synchronized(diagnosticStages) {
-                diagnosticStages.toList()
-            }
-
-            if (stages.isEmpty()) {
-                appendLine("কোনো stage record নেই।")
-            } else {
-                stages.forEach { appendLine(it) }
-            }
+            if (stages.isEmpty()) appendLine("কোনো stage record নেই।")
+            else stages.forEach { appendLine(it) }
             appendLine()
-
-            if (errors.isEmpty()) {
-                appendLine("এখনো কোনো error ধরা পড়েনি।")
-            } else {
-                errors.forEachIndexed { index, error ->
-                    appendLine("${index + 1}. $error")
-                }
+            if (errors.isEmpty()) appendLine("এখনো কোনো error ধরা পড়েনি।")
+            else errors.forEachIndexed { index, error ->
+                appendLine("${index + 1}. $error")
             }
         }
 
-        val textView = TextView(this).apply {
-            text = report
-            textSize = 13f
+        if (container.findViewWithTag<View>("diagnostic_report_panel") != null) {
+            return
+        }
+
+        val panel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(25, 25, 25))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            tag = "diagnostic_report_panel"
+            isFocusable = false
+            isFocusableInTouchMode = false
+        }
+
+        val header = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val title = TextView(this).apply {
+            text = "Keyboard ERROR Report"
+            textSize = 16f
             setTextColor(Color.WHITE)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-        }
-
-        val scroll = ScrollView(this).apply {
-            addView(textView)
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Keyboard ERROR Report")
-            .setView(scroll)
-            .setPositiveButton("বন্ধ করুন", null)
-            .setNeutralButton("Copy") { _, _ ->
-                val clipboard =
-                    getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-
-                clipboard.setPrimaryClip(
-                    android.content.ClipData.newPlainText(
-                        "Keyboard diagnostic",
-                        report
-                    )
-                )
-            }
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.window?.setType(
-                android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                0, dp(44), 1f
             )
         }
 
-        dialog.show()
+        val copyButton = Button(this).apply {
+            text = "COPY"
+            isFocusable = false
+            setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                clipboard.setPrimaryClip(
+                    android.content.ClipData.newPlainText(
+                        "Keyboard diagnostic", report
+                    )
+                )
+                text = "COPIED"
+            }
+        }
+
+        val closeButton = Button(this).apply {
+            text = "CLOSE"
+            isFocusable = false
+            setOnClickListener {
+                container.removeView(panel)
+            }
+        }
+
+        header.addView(title)
+        header.addView(copyButton, android.widget.LinearLayout.LayoutParams(dp(76), dp(44)))
+        header.addView(closeButton, android.widget.LinearLayout.LayoutParams(dp(76), dp(44)))
+        panel.addView(header)
+
+        val reportText = TextView(this).apply {
+            text = report
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setTextIsSelectable(true)
+            setPadding(dp(8), dp(8), dp(8), dp(12))
+        }
+
+        val scroll = ScrollView(this).apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+            addView(reportText)
+        }
+
+        panel.addView(
+            scroll,
+            android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        )
+
+        container.addView(
+            panel,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                topMargin = dp(40)
+            }
+        )
+        panel.bringToFront()
     }
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -396,7 +431,7 @@ override fun onCreateInputView(): View {
         setBackgroundColor(Color.rgb(170, 35, 35))
         elevation = dp(8).toFloat()
         setOnClickListener {
-            showDiagnosticReport()
+            showDiagnosticReport(container)
         }
     }
 
