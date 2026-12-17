@@ -33,6 +33,8 @@ class KeyboardService : InputMethodService() {
 
     @Volatile
     private var currentText = ""
+    private var composingStart = -1
+    private var composingEnd = -1
 
     @Volatile
     private var convertMode = true
@@ -242,6 +244,8 @@ override fun onCreateInputView(): View {
     loadSettings()
     autoTranslateEnabled = false
     currentText = ""
+    composingStart = -1
+    composingEnd = -1
     handlingPaste = false
 
     val displayWidthDp =
@@ -537,24 +541,51 @@ override fun onWindowHidden() {
 }
 
 private fun updateComposition() {
-
         val connection = currentInputConnection ?: return
 
         val display = when {
-            banglaLayout && isAutoTranslationActive ->
-                currentText
-
-            banglaLayout ->
-                currentText
-
+            banglaLayout && isAutoTranslationActive -> currentText
+            banglaLayout -> currentText
             isAutoTranslationActive ->
                 DictionaryManager.transliterate(currentText)
+            else -> currentText
+        }
 
-            else ->
-                currentText
+        // প্রথমবার লেখার আগে প্রকৃত selection position সংরক্ষণ।
+        if (composingStart < 0) {
+            val extracted = connection.getExtractedText(
+                android.view.inputmethod.ExtractedTextRequest(),
+                0
+            )
+
+            if (extracted != null &&
+                extracted.selectionStart >= 0
+            ) {
+                composingStart =
+                    extracted.startOffset + extracted.selectionStart
+            }
         }
 
         connection.setComposingText(display, 1)
+
+        // Android-এর প্রকৃত cursor position থেকে composition range নির্ণয়।
+        val after = connection.getExtractedText(
+            android.view.inputmethod.ExtractedTextRequest(),
+            0
+        )
+
+        if (after != null &&
+            after.selectionEnd >= 0 &&
+            after.selectionStart == after.selectionEnd
+        ) {
+            val actualCursor =
+                after.startOffset + after.selectionEnd
+
+            composingEnd = actualCursor
+            composingStart = actualCursor - display.length
+        } else if (composingStart >= 0) {
+            composingEnd = composingStart + display.length
+        }
     }
 
     private fun convertOutput(text: String): String {
@@ -569,23 +600,21 @@ private fun updateComposition() {
     }
 
     private fun commitComposition(addSpace: Boolean = false) {
-
         val connection = currentInputConnection ?: return
 
         if (currentText.isNotEmpty()) {
-
             val output = convertOutput(currentText)
-
             connection.commitText(
                 output + if (addSpace) " " else "",
                 1
             )
-
         } else if (addSpace) {
             connection.commitText(" ", 1)
         }
 
         currentText = ""
+        composingStart = -1
+        composingEnd = -1
         lastKeyboardActionAt = SystemClock.uptimeMillis()
     }
 
@@ -626,74 +655,87 @@ private fun updateComposition() {
     }
 
     private fun deleteText() {
-
         val connection = currentInputConnection ?: return
-
         lastKeyboardActionAt = SystemClock.uptimeMillis()
 
         if (currentText.isNotEmpty()) {
+            val extracted = connection.getExtractedText(
+                android.view.inputmethod.ExtractedTextRequest(),
+                0
+            )
 
-            val display = when {
-                banglaLayout && isAutoTranslationActive -> currentText
-                banglaLayout -> currentText
-                isAutoTranslationActive -> DictionaryManager.transliterate(currentText)
-                else -> currentText
+            val cursorStart = if (
+                extracted != null && extracted.selectionStart >= 0
+            ) {
+                extracted.startOffset + extracted.selectionStart
+            } else {
+                -1
             }
 
-            val selected = connection.getSelectedText(0)
-
-            val textBeforeCursor = connection
-                .getTextBeforeCursor(display.length, 0)
-                ?.toString()
-
-            // কার্সর composing text-এর একদম শেষে থাকলেই
-            // currentText-এর শেষ অক্ষর মুছবে।
-            if (selected.isNullOrEmpty() &&
-                !display.isEmpty() &&
-                textBeforeCursor == display
+            val cursorEnd = if (
+                extracted != null && extracted.selectionEnd >= 0
             ) {
+                extracted.startOffset + extracted.selectionEnd
+            } else {
+                -1
+            }
 
+            val cursorAtCompositionEnd =
+                composingEnd >= 0 &&
+                cursorStart == composingEnd &&
+                cursorEnd == composingEnd
+
+            if (cursorAtCompositionEnd) {
+                // চলমান composition-এর শেষ Unicode code point মুছবে।
                 val lastCodePointStart =
-                    currentText.offsetByCodePoints(
-                        currentText.length,
-                        -1
-                    )
+                    currentText.offsetByCodePoints(currentText.length, -1)
 
-                currentText = currentText.substring(0, lastCodePointStart)
+                currentText =
+                    currentText.substring(0, lastCodePointStart)
 
                 if (currentText.isEmpty()) {
                     connection.setComposingText("", 1)
                     connection.finishComposingText()
+                    composingStart = -1
+                    composingEnd = -1
                 } else {
                     updateComposition()
                 }
-
                 return
             }
 
-            // কার্সর অন্য জায়গায় সরানো হয়েছে।
-            // পুরোনো composing text শেষ করে বর্তমান cursor-এ মুছবে।
+            // Cursor অন্য জায়গায় গেলে composition শেষ করে প্রকৃত cursor-এ মুছবে।
             connection.finishComposingText()
             currentText = ""
+            composingStart = -1
+            composingEnd = -1
         }
 
         val selected = connection.getSelectedText(0)
 
         if (!selected.isNullOrEmpty()) {
             connection.commitText("", 1)
-        } else {
-            // Unicode বাংলা/ইমোজির surrogate pair-ও ঠিকভাবে মুছবে।
-            val before = connection.getTextBeforeCursor(2, 0)?.toString()
+            return
+        }
 
-            val deleteLength =
-                if (before != null &&
-                    before.length >= 2 &&
-                    Character.isSurrogatePair(
-                        before[before.length - 2],
-                        before[before.length - 1]
-                    )
-                ) 2 else 1
+        // UTF-16 surrogate pair থাকলে দুই ইউনিট একসঙ্গে মুছবে।
+        val before = connection.getTextBeforeCursor(2, 0)?.toString()
 
+        val deleteLength =
+            if (
+                before != null &&
+                before.length >= 2 &&
+                Character.isSurrogatePair(
+                    before[before.length - 2],
+                    before[before.length - 1]
+                )
+            ) {
+                2
+            } else {
+                1
+            }
+
+        if (!before.isNullOrEmpty()) {
             connection.deleteSurroundingText(deleteLength, 0)
         }
     }
@@ -725,6 +767,8 @@ private fun updateComposition() {
 
         connection.commitText(word, 1)
         currentText = ""
+        composingStart = -1
+        composingEnd = -1
     }
 
     private fun translateCurrentText(language: String) {
@@ -777,6 +821,8 @@ private fun updateComposition() {
 
         connection.commitText(translated, 1)
         currentText = ""
+        composingStart = -1
+        composingEnd = -1
         lastKeyboardActionAt = SystemClock.uptimeMillis()
     }
 
@@ -793,8 +839,7 @@ private fun updateComposition() {
 
         // OFF করলে চলমান composition-ও স্বাভাবিক লেখা হিসেবে রাখবে।
         if (!autoTranslateEnabled && currentText.isNotEmpty()) {
-            val connection = currentInputConnection
-            connection?.setComposingText(currentText, 1)
+            updateComposition()
         }
 
         if (autoTranslateEnabled && currentText.isNotEmpty()) {
@@ -818,57 +863,76 @@ private fun updateComposition() {
      * inserted text নিয়ে অনুবাদের চেষ্টা করা হয়।
      */
     override fun onUpdateSelection(
-        oldSelStart: Int,
-        oldSelEnd: Int,
-        newSelStart: Int,
-        newSelEnd: Int,
-        candidatesStart: Int,
-        candidatesEnd: Int
-    ) {
-        super.onUpdateSelection(
-            oldSelStart,
-            oldSelEnd,
-            newSelStart,
-            newSelEnd,
-            candidatesStart,
-            candidatesEnd
-        )
+    oldSelStart: Int,
+    oldSelEnd: Int,
+    newSelStart: Int,
+    newSelEnd: Int,
+    candidatesStart: Int,
+    candidatesEnd: Int
+) {
+    super.onUpdateSelection(
+        oldSelStart,
+        oldSelEnd,
+        newSelStart,
+        newSelEnd,
+        candidatesStart,
+        candidatesEnd
+    )
 
-        if (!isAutoTranslationActive) return
-        if (handlingPaste || currentText.isNotEmpty()) return
+    if (handlingPaste) return
 
-        val insertedLength = newSelStart - oldSelStart
+    val connection = currentInputConnection ?: return
 
-        if (insertedLength <= 1 || insertedLength > 1000) return
+    if (currentText.isNotEmpty()) {
+        val cursorAtCompositionEnd =
+            composingEnd >= 0 &&
+            newSelStart == composingEnd &&
+            newSelEnd == composingEnd
 
-        // কিবোর্ডের নিজস্ব টাইপিংকে Paste হিসেবে ধরবে না।
-        val elapsed =
-            SystemClock.uptimeMillis() - lastKeyboardActionAt
-
-        if (elapsed < 400) return
-
-        val connection = currentInputConnection ?: return
-
-        val pastedText = connection
-            .getTextBeforeCursor(insertedLength, 0)
-            ?.toString()
-            ?: return
-
-        if (pastedText.length != insertedLength) return
-        if (pastedText.isBlank()) return
-
-        val translated = if (banglaLayout) {
-            DictionaryManager.toBanglish(pastedText)
-        } else {
-            DictionaryManager.transliterate(pastedText)
+        if (composingEnd >= 0 && !cursorAtCompositionEnd) {
+            connection.finishComposingText()
+            currentText = ""
+            composingStart = -1
+            composingEnd = -1
+            recordDiagnosticStage(
+                "CURSOR MOVED: composition finished; actual cursor position preserved"
+            )
         }
 
-        if (translated == pastedText) return
+        return
+    }
 
-        handlingPaste = true
+    if (!isAutoTranslationActive) return
 
-        mainHandler.post {
+    val insertedLength = newSelStart - oldSelStart
 
+    if (insertedLength <= 1 || insertedLength > 1000) return
+
+    val elapsed =
+        SystemClock.uptimeMillis() - lastKeyboardActionAt
+
+    if (elapsed < 400) return
+
+    val pastedText = connection
+        .getTextBeforeCursor(insertedLength, 0)
+        ?.toString()
+        ?: return
+
+    if (pastedText.length != insertedLength) return
+    if (pastedText.isBlank()) return
+
+    val translated = if (banglaLayout) {
+        DictionaryManager.toBanglish(pastedText)
+    } else {
+        DictionaryManager.transliterate(pastedText)
+    }
+
+    if (translated == pastedText) return
+
+    handlingPaste = true
+
+    mainHandler.post {
+        try {
             val currentConnection = currentInputConnection
 
             if (currentConnection != null) {
@@ -876,19 +940,17 @@ private fun updateComposition() {
                     pastedText.length,
                     0
                 )
-
-                currentConnection.commitText(
-                    translated,
-                    1
-                )
+                currentConnection.commitText(translated, 1)
             }
 
             lastKeyboardActionAt = SystemClock.uptimeMillis()
+        } finally {
             handlingPaste = false
         }
     }
+}
 
-    private fun toggleConvertMode() {
+private fun toggleConvertMode() {
 
         commitComposition()
 
@@ -1031,6 +1093,8 @@ private fun updateComposition() {
         Log.i(diagnosticTag, "INPUT onStartInput")
 
         currentText = ""
+        composingStart = -1
+        composingEnd = -1
         handlingPaste = false
     }
 
@@ -1039,6 +1103,8 @@ private fun updateComposition() {
         Log.i(diagnosticTag, "INPUT onFinishInput")
 
         currentText = ""
+        composingStart = -1
+        composingEnd = -1
         handlingPaste = false
         currentInputConnection?.finishComposingText()
     }
