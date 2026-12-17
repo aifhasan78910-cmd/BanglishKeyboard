@@ -357,31 +357,71 @@ override fun onCreateInputView(): View {
                         }, true);
 
                         const k = document.getElementById('keyboard');
+                        const body = document.body;
+                        const root = document.documentElement;
                         const keys = document.querySelectorAll('.key');
-                        const visible = document.querySelectorAll(
-                            '.key:not(.hidden-layout)'
-                        );
                         const imgs = document.querySelectorAll('.key img');
+
+                        function measure(el) {
+                            if (!el) return null;
+
+                            const r = el.getBoundingClientRect();
+                            const c = getComputedStyle(el);
+
+                            return {
+                                width: r.width,
+                                height: r.height,
+                                top: r.top,
+                                left: r.left,
+                                right: r.right,
+                                bottom: r.bottom,
+                                offsetWidth: el.offsetWidth,
+                                offsetHeight: el.offsetHeight,
+                                display: c.display,
+                                visibility: c.visibility,
+                                position: c.position,
+                                cssWidth: c.width,
+                                cssHeight: c.height,
+                                aspectRatio: c.aspectRatio,
+                                transform: c.transform
+                            };
+                        }
 
                         return JSON.stringify({
                             ready: document.readyState,
-                            body: !!document.body,
-                            keyboard: !!k,
-                            width: k ? k.getBoundingClientRect().width : 0,
-                            height: k ? k.getBoundingClientRect().height : 0,
+                            innerWidth: window.innerWidth,
+                            innerHeight: window.innerHeight,
+                            devicePixelRatio: window.devicePixelRatio,
+                            rootWidth: root.clientWidth,
+                            rootHeight: root.clientHeight,
+                            body: measure(body),
+                            keyboard: measure(k),
+                            spacer: measure(document.getElementById('keyboardSpacer')),
+                            firstKey: measure(document.querySelector('.key')),
                             totalKeys: keys.length,
-                            visibleKeys: visible.length,
                             images: imgs.length,
                             loadedImages: Array.from(imgs).filter(
                                 i => i.complete && i.naturalWidth > 0
-                            ).length,
-                            background: document.body
-                                ? getComputedStyle(document.body).backgroundColor
-                                : 'none'
+                            ).length
                         });
                     })();
                 """.trimIndent()) { result ->
-                    diagnosticDom = result ?: "DOM result unavailable"
+                    val nativeView = view
+                    val parentView = nativeView?.parent as? View
+
+                    val nativeInfo = """
+                        NATIVE WEBVIEW:
+                        widthPx=${nativeView?.width}
+                        heightPx=${nativeView?.height}
+                        measuredWidthPx=${nativeView?.measuredWidth}
+                        measuredHeightPx=${nativeView?.measuredHeight}
+                        parentWidthPx=${parentView?.width}
+                        parentHeightPx=${parentView?.height}
+                        density=${resources.displayMetrics.density}
+                    """.trimIndent()
+
+                    diagnosticDom = nativeInfo + "\nHTML LAYOUT:\n" +
+                        (result ?: "DOM result unavailable")
                 }
             }
 
