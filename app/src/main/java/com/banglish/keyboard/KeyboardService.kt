@@ -633,33 +633,68 @@ private fun updateComposition() {
 
         if (currentText.isNotEmpty()) {
 
-            val lastCodePointStart =
-                currentText.offsetByCodePoints(
-                    currentText.length,
-                    -1
-                )
-
-            currentText = currentText.substring(
-                0,
-                lastCodePointStart
-            )
-
-            if (currentText.isEmpty()) {
-                connection.setComposingText("", 1)
-                connection.finishComposingText()
-            } else {
-                updateComposition()
+            val display = when {
+                banglaLayout && isAutoTranslationActive -> currentText
+                banglaLayout -> currentText
+                isAutoTranslationActive -> DictionaryManager.transliterate(currentText)
+                else -> currentText
             }
-
-        } else {
 
             val selected = connection.getSelectedText(0)
 
-            if (!selected.isNullOrEmpty()) {
-                connection.commitText("", 1)
-            } else {
-                connection.deleteSurroundingText(1, 0)
+            val textBeforeCursor = connection
+                .getTextBeforeCursor(display.length, 0)
+                ?.toString()
+
+            // কার্সর composing text-এর একদম শেষে থাকলেই
+            // currentText-এর শেষ অক্ষর মুছবে।
+            if (selected.isNullOrEmpty() &&
+                !display.isEmpty() &&
+                textBeforeCursor == display
+            ) {
+
+                val lastCodePointStart =
+                    currentText.offsetByCodePoints(
+                        currentText.length,
+                        -1
+                    )
+
+                currentText = currentText.substring(0, lastCodePointStart)
+
+                if (currentText.isEmpty()) {
+                    connection.setComposingText("", 1)
+                    connection.finishComposingText()
+                } else {
+                    updateComposition()
+                }
+
+                return
             }
+
+            // কার্সর অন্য জায়গায় সরানো হয়েছে।
+            // পুরোনো composing text শেষ করে বর্তমান cursor-এ মুছবে।
+            connection.finishComposingText()
+            currentText = ""
+        }
+
+        val selected = connection.getSelectedText(0)
+
+        if (!selected.isNullOrEmpty()) {
+            connection.commitText("", 1)
+        } else {
+            // Unicode বাংলা/ইমোজির surrogate pair-ও ঠিকভাবে মুছবে।
+            val before = connection.getTextBeforeCursor(2, 0)?.toString()
+
+            val deleteLength =
+                if (before != null &&
+                    before.length >= 2 &&
+                    Character.isSurrogatePair(
+                        before[before.length - 2],
+                        before[before.length - 1]
+                    )
+                ) 2 else 1
+
+            connection.deleteSurroundingText(deleteLength, 0)
         }
     }
 

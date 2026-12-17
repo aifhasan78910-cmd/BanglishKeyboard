@@ -484,7 +484,7 @@ function positionSuggestionLayer(){
     const layerHeight = suggestionLayer.offsetHeight || 44;
 
     suggestionLayer.style.top =
-        Math.max(0, keyboardRect.top - layerHeight + 52.5) + "px";
+        Math.max(0, keyboardRect.top - layerHeight + 42.5) + "px";
 
     suggestionLayer.style.bottom = "auto";
 }
@@ -704,7 +704,7 @@ let pressTimer=null;
 let activeAlternatives=[];
 let selectedAlternativeIndex=0;
 
-const LONG_PRESS_TIME=450;
+const LONG_PRESS_TIME=350;
 
 /* বাংলা প্রথম লেআউট */
 const keys=[
@@ -1949,6 +1949,14 @@ emojiDeleteBtn.addEventListener("click",backspace);
 
 /* Layout দেখানো */
 function updateLayouts(){
+
+if(translateButton){
+    translateButton.style.display = currentMode==="emoji" ? "none" : "";
+}
+if(voiceButton){
+    voiceButton.style.display = currentMode==="emoji" ? "none" : "";
+}
+
 
 const buttons=keyboard.querySelectorAll(".key");
 
