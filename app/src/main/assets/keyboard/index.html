@@ -1149,7 +1149,7 @@ function showPopup(button, alternatives){
         rect.left + (rect.width - popupWidth) / 2
     ));
 
-    const top = rect.top - popupHeight - 5;
+    const top = Math.max(0, rect.top - popupHeight - 5);
 
     popup.style.boxSizing = "border-box";
     popup.style.width = popupWidth + "px";
