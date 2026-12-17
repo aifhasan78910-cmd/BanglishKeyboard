@@ -97,7 +97,7 @@ override fun onCreateInputView(): View {
     )
 
     val container = FrameLayout(this).apply {
-        setBackgroundColor(Color.TRANSPARENT)
+        setBackgroundColor(Color.rgb(16, 16, 16))
         minimumHeight = dp(finalHeight)
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -106,8 +106,8 @@ override fun onCreateInputView(): View {
     }
 
     val browser = WebView(this).apply {
-        setBackgroundColor(Color.TRANSPARENT)
-        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        setBackgroundColor(Color.rgb(16, 16, 16))
+        setLayerType(View.LAYER_TYPE_NONE, null)
 
         visibility = View.VISIBLE
         alpha = 1f
@@ -165,9 +165,36 @@ override fun onCreateInputView(): View {
                 url: String?
             ) {
                 Log.i(diagnosticTag, "WEBVIEW FINISHED: $url")
-                view?.visibility = View.VISIBLE
-                view?.requestLayout()
-                view?.invalidate()
+
+                view?.let { web ->
+                    web.visibility = View.VISIBLE
+                    web.alpha = 1f
+                    web.requestLayout()
+                    web.invalidate()
+
+                    web.evaluateJavascript("""
+                        (function() {
+                            const k = document.getElementById('keyboard');
+                            const keys = document.querySelectorAll('.key');
+                            const visible = document.querySelectorAll('.key:not(.hidden-layout)');
+                            const imgs = document.querySelectorAll('.key img');
+                            return JSON.stringify({
+                                ready: document.readyState,
+                                body: !!document.body,
+                                keyboard: !!k,
+                                keyboardWidth: k ? k.getBoundingClientRect().width : 0,
+                                keyboardHeight: k ? k.getBoundingClientRect().height : 0,
+                                totalKeys: keys.length,
+                                visibleKeys: visible.length,
+                                images: imgs.length,
+                                loadedImages: Array.from(imgs).filter(i => i.complete && i.naturalWidth > 0).length,
+                                background: document.body ? getComputedStyle(document.body).backgroundColor : 'none'
+                            });
+                        })();
+                    """.trimIndent()) { result ->
+                        Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
+                    }
+                }
             }
 
             override fun onReceivedError(
