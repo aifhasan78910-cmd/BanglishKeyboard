@@ -1,28 +1,67 @@
 package com.banglish.keyboard
 
 import android.app.Activity
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
 
     private val prefsName = "keyboard_settings"
     private val sizeKey = "keyboard_height"
+    private val updatePrefs = "update_settings"
+    private val downloadKey = "download_id"
+
     private val defaultSize = 270
     private val minSize = 200
     private val maxSize = 420
 
+    private val updateUrl =
+        "https://raw.githubusercontent.com/aifhasan78910-cmd/BanglishKeyboard/main/update.json"
+
+    private lateinit var updateStatus: TextView
+    private lateinit var updateButton: Button
+    private var latestApkUrl: String? = null
+    private var downloadId = -1L
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun makeText(
+        value: String,
+        size: Float,
+        color: Int = Color.BLACK
+    ) = TextView(this).apply {
+        text = value
+        textSize = size
+        gravity = Gravity.CENTER
+        setTextColor(color)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,44 +70,29 @@ class MainActivity : Activity() {
 
         val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
-        val layout = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setPadding(dp(20), dp(20), dp(20), dp(20))
             setBackgroundColor(Color.WHITE)
         }
 
-        val title = TextView(this).apply {
-            text = "Banglish Keyboard"
-            textSize = 27f
-            gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-        }
+        content.addView(makeText("Banglish Keyboard", 27f))
 
-        val description = TextView(this).apply {
-            text = "বাংলা ও English টাইপ করুন\n\n" +
-                "Convert ON: ami → আমি\n" +
-                "Convert OFF: Normal English typing\n\n" +
-                "Dictionary words: ${DictionaryManager.getWordCount()}"
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(18), 0, dp(22))
-        }
+        content.addView(
+            makeText(
+                "বাংলা ও English টাইপ করুন\n\n" +
+                    "Convert ON: ami → আমি\n" +
+                    "Convert OFF: Normal English typing\n\n" +
+                    "Dictionary words: ${DictionaryManager.getWordCount()}",
+                16f,
+                Color.DKGRAY
+            )
+        )
 
-        val sizeTitle = TextView(this).apply {
-            text = "Keyboard Size"
-            textSize = 21f
-            gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-        }
+        content.addView(makeText("Keyboard Size", 21f))
 
-        val sizeValue = TextView(this).apply {
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(30, 100, 190))
-            setPadding(0, dp(8), 0, dp(8))
-        }
+        val sizeValue = makeText("", 18f, Color.rgb(30, 100, 190))
 
         val seekBar = SeekBar(this).apply {
             max = maxSize - minSize
@@ -85,7 +109,6 @@ class MainActivity : Activity() {
 
         seekBar.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
-
                 override fun onProgressChanged(
                     seekBar: SeekBar?,
                     progress: Int,
@@ -93,24 +116,21 @@ class MainActivity : Activity() {
                 ) {
                     val value = minSize + progress
                     updateSizeText(value)
-
                     if (fromUser) {
                         prefs.edit().putInt(sizeKey, value).apply()
                     }
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             }
         )
 
-        val sizeInfo = TextView(this).apply {
-            text = "ছোট: $minSize dp                 বড়: $maxSize dp"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(Color.DKGRAY)
-        }
+        val sizeInfo = makeText(
+            "ছোট: $minSize dp       বড়: $maxSize dp",
+            13f,
+            Color.DKGRAY
+        )
 
         val resetButton = Button(this).apply {
             text = "Default Size"
@@ -136,21 +156,295 @@ class MainActivity : Activity() {
                 val manager = getSystemService(
                     Context.INPUT_METHOD_SERVICE
                 ) as InputMethodManager
-
                 manager.showInputMethodPicker()
             }
         }
 
-        layout.addView(title)
-        layout.addView(description)
-        layout.addView(sizeTitle)
-        layout.addView(sizeValue)
-        layout.addView(seekBar)
-        layout.addView(sizeInfo)
-        layout.addView(resetButton)
-        layout.addView(enableButton)
-        layout.addView(selectButton)
+        content.addView(sizeValue)
+        content.addView(seekBar)
+        content.addView(sizeInfo)
+        content.addView(resetButton)
+        content.addView(enableButton)
+        content.addView(selectButton)
 
-        setContentView(layout)
+        content.addView(makeText("Update Center", 23f))
+
+        updateStatus = makeText(
+            "আপডেটের তথ্য পরীক্ষা করা হচ্ছে...",
+            15f,
+            Color.DKGRAY
+        )
+
+        updateButton = Button(this).apply {
+            text = "Check for Update"
+            isEnabled = true
+            setOnClickListener {
+                checkForUpdate()
+            }
+        }
+
+        content.addView(updateStatus)
+        content.addView(updateButton)
+
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.WHITE)
+            addView(content)
+        }
+
+        setContentView(scroll)
+
+        checkForUpdate()
+        checkPendingDownload()
+    }
+
+    private fun checkForUpdate() {
+        updateButton.isEnabled = false
+        updateButton.text = "Checking..."
+
+        Thread {
+            var connection: HttpURLConnection? = null
+
+            try {
+                connection = URL(updateUrl).openConnection()
+                    as HttpURLConnection
+
+                connection.connectTimeout = 10000
+                connection.readTimeout = 10000
+                connection.requestMethod = "GET"
+
+                if (connection.responseCode != 200) {
+                    throw Exception("Server response: ${connection.responseCode}")
+                }
+
+                val jsonText = connection.inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+
+                val json = JSONObject(jsonText)
+
+                val remoteCode = json.getInt("versionCode")
+                val remoteName = json.getString("versionName")
+                val apkUrl = json.getString("apkUrl")
+                val changelog = json.optString("changelog", "নতুন আপডেট")
+
+                mainHandler.post {
+                    latestApkUrl = apkUrl
+
+                    if (remoteCode > BuildConfig.VERSION_CODE) {
+                        updateStatus.text =
+                            "নতুন আপডেট পাওয়া গেছে!\n" +
+                            "Version: $remoteName\n\n" +
+                            "পরিবর্তন:\n$changelog"
+
+                        updateButton.text = "Update Now"
+                        updateButton.isEnabled = true
+                        updateButton.setOnClickListener {
+                            startUpdateDownload()
+                        }
+                    } else {
+                        updateStatus.text =
+                            "আপনার অ্যাপ আপডেটেড আছে।\n" +
+                            "Installed Version: ${BuildConfig.VERSION_NAME}"
+
+                        updateButton.text = "Check Again"
+                        updateButton.isEnabled = true
+                        updateButton.setOnClickListener {
+                            checkForUpdate()
+                        }
+                    }
+                }
+
+            } catch (error: Exception) {
+                mainHandler.post {
+                    updateStatus.text =
+                        "আপডেট পরীক্ষা করা যায়নি।\n${error.message}"
+
+                    updateButton.text = "Try Again"
+                    updateButton.isEnabled = true
+                    updateButton.setOnClickListener {
+                        checkForUpdate()
+                    }
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun startUpdateDownload() {
+        val apkUrl = latestApkUrl ?: return
+
+        if (!apkUrl.startsWith(
+                "https://github.com/aifhasan78910-cmd/BanglishKeyboard/releases/download/"
+            )
+        ) {
+            Toast.makeText(
+                this,
+                "অবিশ্বস্ত APK URL বাতিল করা হয়েছে",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= 26 &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            Toast.makeText(
+                this,
+                "এই অ্যাপের জন্য Install permission দিন, তারপর Update চাপুন",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        try {
+            val request = DownloadManager.Request(Uri.parse(apkUrl))
+                .setTitle("Banglish Keyboard Update")
+                .setDescription("নতুন APK ডাউনলোড হচ্ছে")
+                .setNotificationVisibility(
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                )
+                .setDestinationInExternalFilesDir(
+                    this,
+                    Environment.DIRECTORY_DOWNLOADS,
+                    "BanglishKeyboard-update.apk"
+                )
+
+            val manager = getSystemService(
+                Context.DOWNLOAD_SERVICE
+            ) as DownloadManager
+
+            downloadId = manager.enqueue(request)
+
+            getSharedPreferences(updatePrefs, MODE_PRIVATE)
+                .edit()
+                .putLong(downloadKey, downloadId)
+                .apply()
+
+            updateStatus.text = "APK ডাউনলোড শুরু হয়েছে..."
+            updateButton.isEnabled = false
+            updateButton.text = "Downloading..."
+
+        } catch (error: Exception) {
+            updateStatus.text = "ডাউনলোড শুরু করা যায়নি: ${error.message}"
+            updateButton.isEnabled = true
+        }
+    }
+
+    private val downloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.getLongExtra(
+                    DownloadManager.EXTRA_DOWNLOAD_ID,
+                    -1L
+                ) == downloadId
+            ) {
+                checkPendingDownload()
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+
+        val filter = IntentFilter(
+            DownloadManager.ACTION_DOWNLOAD_COMPLETE
+        )
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(
+                downloadReceiver,
+                filter,
+                Context.RECEIVER_NOT_EXPORTED
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(downloadReceiver, filter)
+        }
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(downloadReceiver)
+        } catch (_: Exception) {
+        }
+        super.onStop()
+    }
+
+    private fun checkPendingDownload() {
+        val savedId = getSharedPreferences(
+            updatePrefs,
+            MODE_PRIVATE
+        ).getLong(downloadKey, -1L)
+
+        if (savedId == -1L) return
+
+        downloadId = savedId
+
+        val manager = getSystemService(
+            Context.DOWNLOAD_SERVICE
+        ) as DownloadManager
+
+        val query = DownloadManager.Query().setFilterById(savedId)
+
+        manager.query(query)?.use { cursor ->
+            if (!cursor.moveToFirst()) return
+
+            val status = cursor.getInt(
+                cursor.getColumnIndexOrThrow(
+                    DownloadManager.COLUMN_STATUS
+                )
+            )
+
+            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                getSharedPreferences(updatePrefs, MODE_PRIVATE)
+                    .edit()
+                    .remove(downloadKey)
+                    .apply()
+
+                installDownloadedApk(savedId)
+
+            } else if (status == DownloadManager.STATUS_FAILED) {
+                getSharedPreferences(updatePrefs, MODE_PRIVATE)
+                    .edit()
+                    .remove(downloadKey)
+                    .apply()
+
+                updateStatus.text = "APK ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+                updateButton.isEnabled = true
+                updateButton.text = "Try Again"
+            }
+        }
+    }
+
+    private fun installDownloadedApk(id: Long) {
+        try {
+            val manager = getSystemService(
+                Context.DOWNLOAD_SERVICE
+            ) as DownloadManager
+
+            val downloadedUri = manager.getUriForDownloadedFile(id)
+                ?: throw Exception("Downloaded APK পাওয়া যায়নি")
+
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(
+                    downloadedUri,
+                    "application/vnd.android.package-archive"
+                )
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            updateStatus.text = "Android Installer খুলছে..."
+            startActivity(intent)
+
+        } catch (error: Exception) {
+            updateStatus.text =
+                "Installer চালু করা যায়নি: ${error.message}"
+            updateButton.isEnabled = true
+        }
     }
 }

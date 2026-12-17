@@ -443,6 +443,18 @@ flex-shrink:0
 /* Initialize language before Android callbacks */
 let currentLanguage="bn";
 
+try {
+    if (window.AndroidImeBridge &&
+        typeof AndroidImeBridge.getMainLanguage === "function") {
+        const savedMainLanguage = AndroidImeBridge.getMainLanguage();
+        if (savedMainLanguage === "bn" || savedMainLanguage === "en") {
+            currentLanguage = savedMainLanguage;
+        }
+    }
+} catch(error) {
+    console.error("Main language restore failed:", error);
+}
+
 
 
 /* Android Native Voice Recognition */
@@ -806,11 +818,11 @@ const englishKeys=[
 {x:15.74,y:35.29,w:8.43,h:18.88,t:"s",alts:["#","ß","$","š","ś"],image:"english-12.png",altImages:["number-12.png", "88_ß.png", "89_$.png", "90_š.png", "91_ś.png"]},
 {x:25.74,y:35.29,w:8.43,h:18.88,t:"d",alts:["&","|"],image:"english-13.png",altImages:["number-15.png", "symbol-3.png"]},
 {x:35.74,y:35.29,w:8.43,h:18.88,t:"f",alts:["*"],image:"english-14.png",altImages:["jamil.png"]},
-{x:45.74,y:35.29,w:8.43,h:18.88,t:"g",alts:["-","_","~"],image:"english-15.png"},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"g",alts:["-","_","~"],image:"english-15.png",altImages:["90_-.png","34__.png","symbol-1.png"]},
 {x:55.74,y:35.29,w:8.43,h:18.88,t:"h",a:"!",image:"english-16.png",altImages:["number-22.png"]},
 {x:65.74,y:35.29,w:8.43,h:18.88,t:"j",a:"?",image:"english-17.png",altImages:["number-28.png"]},
-{x:75.74,y:35.29,w:8.43,h:18.88,t:"k",alts:["(","{","["],image:"english-18.png"},
-{x:85.74,y:35.29,w:8.43,h:18.88,t:"l",alts:[")","}","]"],image:"english-19.png"},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"k",alts:["(","{","["],image:"english-18.png",altImages:["number-19.png","symbol-9.png","symbol-19.png"]},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"l",alts:[")","}","]"],image:"english-19.png",altImages:["number-20.png","symbol-10.png","symbol-20.png"]},
 
 {x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"english-20.png"},
 {x:15.74,y:57.57,w:8.43,h:18.88,t:"z",alts:['"',"❝","❞"],image:"english-21.png",altImages:["number-23.png", "50_❝.png", "51_❞.png"]},
@@ -841,18 +853,18 @@ const englishUpperKeys=[
 {x:50.74,y:13.00,w:8.43,h:18.88,t:"Y",a:"6",image:"englishUpper-6.png",altImages:["number-en-6.png"]},
 {x:60.74,y:13.00,w:8.43,h:18.88,t:"U",a:"7",image:"englishUpper-7.png",altImages:["number-en-7.png"]},
 {x:70.74,y:13.00,w:8.43,h:18.88,t:"I",a:"8",image:"englishUpper-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:13.00,w:8.43,h:18.88,t:"O",a:"9",image:"english-9.png",altImages:["number-en-9.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"O",a:"9",image:"1_O.png",altImages:["number-en-9.png"]},
 {x:90.74,y:13.00,w:8.43,h:18.88,t:"P",a:"0",image:"englishUpper-10.png",altImages:["number-en-10.png"]},
 
 {x:5.74,y:35.29,w:8.43,h:18.88,t:"A",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"englishUpper-11.png",altImages:["number-11.png", "78_à.png", "79_á.png", "80_â.png", "81_ä.png", "82_ā.png", "83_å.png", "84_ã.png", "85_ǣ.png", "86_æ.png"]},
 {x:15.74,y:35.29,w:8.43,h:18.88,t:"S",alts:["#","ß","$","š","ś"],image:"englishUpper-12.png",altImages:["number-12.png", "88_ß.png", "89_$.png", "90_š.png", "91_ś.png"]},
 {x:25.74,y:35.29,w:8.43,h:18.88,t:"D",alts:["&","|"],image:"englishUpper-13.png",altImages:["number-15.png", "symbol-3.png"]},
 {x:35.74,y:35.29,w:8.43,h:18.88,t:"F",alts:["*"],image:"englishUpper-14.png",altImages:["jamil.png"]},
-{x:45.74,y:35.29,w:8.43,h:18.88,t:"G",alts:["-","","~"],image:"englishUpper-15.png"},
+{x:45.74,y:35.29,w:8.43,h:18.88,t:"G",alts:["-","_","~"],image:"englishUpper-15.png",altImages:["90_-.png","34__.png","symbol-1.png"]},
 {x:55.74,y:35.29,w:8.43,h:18.88,t:"H",a:"!",image:"englishUpper-16.png",altImages:["number-22.png"]},
 {x:65.74,y:35.29,w:8.43,h:18.88,t:"J",a:"?",image:"englishUpper-17.png",altImages:["number-28.png"]},
-{x:75.74,y:35.29,w:8.43,h:18.88,t:"K",alts:["(","{","["],image:"englishUpper-18.png"},
-{x:85.74,y:35.29,w:8.43,h:18.88,t:"L",alts:[")","}","]"],image:"englishUpper-19.png"},
+{x:75.74,y:35.29,w:8.43,h:18.88,t:"K",alts:["(","{","["],image:"englishUpper-18.png",altImages:["number-19.png","symbol-9.png","symbol-19.png"]},
+{x:85.74,y:35.29,w:8.43,h:18.88,t:"L",alts:[")","}","]"],image:"englishUpper-19.png",altImages:["number-20.png","symbol-10.png","symbol-20.png"]},
 
 {x:.74,y:57.57,w:12.41,h:18.88,t:"⬆",special:"shift",image:"thwo-20.png"},
 {x:15.74,y:57.57,w:8.43,h:18.88,t:"Z",alts:['"',"❝","❞"],image:"englishUpper-21.png",altImages:["number-23.png", "50_❝.png", "51_❞.png"]},
@@ -892,10 +904,10 @@ const numberKeysBn=[
 {x:30.74,y:35.29,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
 {x:40.74,y:35.29,w:8.43,h:18.88,t:"&",image:"number-15.png"},
 {x:50.74,y:35.29,w:8.43,h:18.88,t:"",a:"*" ,image:"number-16.png",altImages:["jamil.png"]},
-{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"90_-.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
 {x:70.74,y:35.29,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
-{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["38_[.png","39_{.png","40_<.png"]},
-{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_>.png"]},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["38_[.png","symbol-9.png","symbol-27.png"]},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["symbol-20.png","symbol-10.png","symbol-28.png"]},
 
 {x:.74,y:57.57,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
 {x:15.74,y:57.57,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
@@ -933,10 +945,10 @@ const numberKeysEn=[
 {x:30.74,y:35.29,w:8.43,h:18.88,t:"%",a:"‰",image:"number-14.png",altImages:["31_‰.png"]},
 {x:40.74,y:35.29,w:8.43,h:18.88,t:"&",image:"number-15.png"},
 {x:50.74,y:35.29,w:8.43,h:18.88,t:"",a:"*" ,image:"number-16.png",altImages:["jamil.png"]},
-{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"number-17.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"-",alts:["—","_","–","·"],image:"90_-.png",altImages:["33_—.png","34__.png","35_–.png","36_·.png"]},
 {x:70.74,y:35.29,w:8.43,h:18.88,t:"+",a:"±",image:"number-18.png",altImages:["37_±.png"]},
-{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["symbol-19.png","39_{.png","Rohan(1).png"]},
-{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["41_].png","42_}.png","43_gt.png"]},
+{x:80.74,y:35.29,w:8.43,h:18.88,t:"(",alts:["[","{","<"],image:"number-19.png",altImages:["symbol-19.png","symbol-9.png","symbol-27.png"]},
+{x:90.74,y:35.29,w:8.43,h:18.88,t:")",alts:["]","}",">"],image:"number-20.png",altImages:["symbol-20.png","symbol-10.png","symbol-28.png"]},
 
 {x:.74,y:57.57,w:12.41,h:18.88,t:"=",special:"symbols",image:"number-21.png"},
 {x:15.74,y:57.57,w:8.43,h:18.88,t:"!",a:"¡",image:"number-22.png",altImages:["44_¡.png"]},
@@ -960,7 +972,7 @@ const symbolKeysBn=[
 {x:.74,y:13.00,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
 {x:10.74,y:13.00,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
 {x:20.74,y:13.00,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
-{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png",altImages:["61_॥.png", "", "63_ॐ.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png",altImages:["61_॥.png","62_৺.png","63_ॐ.png"]},
 {x:40.74,y:13.00,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
 {x:50.74,y:13.00,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png",altImages:["64_Π.png"]},
 {x:60.74,y:13.00,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
@@ -974,7 +986,7 @@ const symbolKeysBn=[
 {x:30.74,y:35.29,w:8.43,h:18.88,t:"%",image:"symbol-14.png"},
 {x:40.74,y:35.29,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png",altImages:["65_←.png", "66_↑.png", "67_↓.png", "68_→.png"]},
 {x:50.74,y:35.29,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png",altImages:["69_″.png", "70_′.png", "71_•.png"]},
-{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"34__.png"},
 {x:70.74,y:35.29,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png",altImages:["72_≠.png", "73_∞.png", "74_≈.png"]},
 {x:80.74,y:35.29,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
 {x:90.74,y:35.29,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
@@ -1001,7 +1013,7 @@ const symbolKeysEn=[
 {x:.74,y:13.00,w:8.43,h:18.88,t:"~",image:"symbol-1.png"},
 {x:10.74,y:13.00,w:8.43,h:18.88,t:"`",image:"symbol-2.png"},
 {x:20.74,y:13.00,w:8.43,h:18.88,t:"|",image:"symbol-3.png"},
-{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png",altImages:["61_॥.png", "", "63_ॐ.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"ঽ",alts:["॥","৺","ॐ"],image:"symbol-4.png",altImages:["61_॥.png","62_৺.png","63_ॐ.png"]},
 {x:40.74,y:13.00,w:8.43,h:18.88,t:"√",image:"symbol-5.png"},
 {x:50.74,y:13.00,w:8.43,h:18.88,t:"π",a:"Π",image:"symbol-6.png",altImages:["64_Π.png"]},
 {x:60.74,y:13.00,w:8.43,h:18.88,t:"÷",image:"symbol-7.png"},
@@ -1015,7 +1027,7 @@ const symbolKeysEn=[
 {x:30.74,y:35.29,w:8.43,h:18.88,t:"℅",image:"symbol-14.png"},
 {x:40.74,y:35.29,w:8.43,h:18.88,t:"^",alts:["←","↑","↓","→"],image:"symbol-15.png",altImages:["65_←.png", "66_↑.png", "67_↓.png", "68_→.png"]},
 {x:50.74,y:35.29,w:8.43,h:18.88,t:"°",alts:["″","′","•"],image:"symbol-16.png",altImages:["69_″.png", "70_′.png", "71_•.png"]},
-{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"symbol-17.png"},
+{x:60.74,y:35.29,w:8.43,h:18.88,t:"_",image:"34__.png"},
 {x:70.74,y:35.29,w:8.43,h:18.88,t:"=",alts:["≠","∞","≈"],image:"symbol-18.png",altImages:["72_≠.png", "73_∞.png", "74_≈.png"]},
 {x:80.74,y:35.29,w:8.43,h:18.88,t:"[",image:"symbol-19.png"},
 {x:90.74,y:35.29,w:8.43,h:18.88,t:"]",image:"symbol-20.png"},
@@ -1169,14 +1181,22 @@ function showPopup(button, alternatives){
 
         if(imageName){
 
-            const img = document.createElement("img");
+            const imagePath = IMAGE_FOLDER + imageName;
+
+            let img = popupImageCache.get(imagePath);
+
+            if (!img) {
+                img = new Image();
+                img.src = imagePath;
+                popupImageCache.set(imagePath, img);
+            }
 
             img.className = "popup-option-image";
-            img.src = IMAGE_FOLDER + imageName;
             img.alt = "";
             img.draggable = false;
 
             img.onerror = function(){
+                popupImageCache.delete(imagePath);
                 img.remove();
                 option.textContent = alternative;
             };
@@ -1999,10 +2019,38 @@ for(let i = 0; i < activeList.length; i++){
 }
 
 }
+/* কিবোর্ড খুললে সর্বশেষ মূল ভাষার প্রথম লেআউট */
+function restoreMainLayoutOnKeyboardOpen(){
+
+    currentMode = "letters";
+
+    bengaliAlternate = false;
+    englishShift = false;
+
+    temporaryShiftReturnState = null;
+    emojiReturnState = null;
+
+    numberLayoutLanguage = currentLanguage;
+    previousLanguage = currentLanguage;
+
+    hidePopup();
+    hideEmojiTonePopup();
+
+    updateLayouts();
+
+    setTimeout(refreshNativeSuggestions, 60);
+}
+
 /* ভাষা পরিবর্তন */
 function setLanguage(language){
 temporaryShiftReturnState = null;
 currentLanguage=language;
+
+if (window.AndroidImeBridge &&
+    typeof AndroidImeBridge.saveMainLanguage === "function") {
+    AndroidImeBridge.saveMainLanguage(language);
+}
+
 currentMode="letters";
 
 if(language==="bn"){
@@ -2181,7 +2229,10 @@ typeText(" ");
 break;
 
 case "enter":
-typeText("\n");
+if(window.AndroidImeBridge &&
+   typeof AndroidImeBridge.pressEnter === "function"){
+    AndroidImeBridge.pressEnter();
+}
 break;
 
 case "comma":

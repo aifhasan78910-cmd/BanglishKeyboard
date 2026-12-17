@@ -283,6 +283,9 @@ override fun onCreateInputView(): View {
 
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
+        settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        settings.loadsImagesAutomatically = true
+        settings.javaScriptCanOpenWindowsAutomatically = false
         settings.allowFileAccess = true
         settings.allowContentAccess = false
         settings.allowFileAccessFromFileURLs = true
@@ -336,6 +339,12 @@ override fun onCreateInputView(): View {
                 url: String?
             ) {
                 recordDiagnosticStage("WEBVIEW PAGE FINISHED: $url")
+
+                view?.evaluateJavascript("""
+                    if (typeof window.restoreMainLayoutOnKeyboardOpen === "function") {
+                        window.restoreMainLayoutOnKeyboardOpen();
+                    }
+                """.trimIndent(), null)
 
                 view?.evaluateJavascript("""
                     (function() {
@@ -523,6 +532,14 @@ override fun onStartInputView(
     recordDiagnosticStage(
         "ANDROID onStartInputView | restarting=$restarting | connection=${currentInputConnection != null}"
     )
+
+    webView?.post {
+        webView?.evaluateJavascript("""
+            if (typeof window.restoreMainLayoutOnKeyboardOpen === "function") {
+                window.restoreMainLayoutOnKeyboardOpen();
+            }
+        """.trimIndent(), null)
+    }
 }
 
 override fun onFinishInputView(finishingInput: Boolean) {
@@ -972,6 +989,30 @@ private fun toggleConvertMode() {
     }
 
     private inner class KeyboardBridge {
+
+        @JavascriptInterface
+        fun getMainLanguage(): String {
+            val prefs = getSharedPreferences(
+                "keyboard_settings",
+                Context.MODE_PRIVATE
+            )
+
+            return if (
+                prefs.getString("main_language", "bn") == "en"
+            ) "en" else "bn"
+        }
+
+        @JavascriptInterface
+        fun saveMainLanguage(language: String) {
+            if (language != "bn" && language != "en") return
+
+            getSharedPreferences(
+                "keyboard_settings",
+                Context.MODE_PRIVATE
+            ).edit()
+                .putString("main_language", language)
+                .apply()
+        }
         @JavascriptInterface
         fun reportError(message: String?) {
             addDiagnosticError(
@@ -1013,6 +1054,50 @@ private fun toggleConvertMode() {
             mainHandler.post {
                 banglaLayout = language == "bn"
                 deleteText()
+            }
+        }
+
+        @JavascriptInterface
+        fun pressEnter() {
+            mainHandler.post {
+                val connection = currentInputConnection ?: return@post
+
+                val action = currentInputEditorInfo
+                    ?.imeOptions
+                    ?.and(EditorInfo.IME_MASK_ACTION)
+                    ?: EditorInfo.IME_ACTION_UNSPECIFIED
+
+                commitComposition()
+
+                when (action) {
+                    EditorInfo.IME_ACTION_GO,
+                    EditorInfo.IME_ACTION_SEARCH,
+                    EditorInfo.IME_ACTION_SEND,
+                    EditorInfo.IME_ACTION_DONE,
+                    EditorInfo.IME_ACTION_NEXT,
+                    EditorInfo.IME_ACTION_PREVIOUS -> {
+                        val handled = connection.performEditorAction(action)
+
+                        if (!handled) {
+                            connection.sendKeyEvent(
+                                android.view.KeyEvent(
+                                    android.view.KeyEvent.ACTION_DOWN,
+                                    android.view.KeyEvent.KEYCODE_ENTER
+                                )
+                            )
+                            connection.sendKeyEvent(
+                                android.view.KeyEvent(
+                                    android.view.KeyEvent.ACTION_UP,
+                                    android.view.KeyEvent.KEYCODE_ENTER
+                                )
+                            )
+                        }
+                    }
+
+                    else -> {
+                        connection.commitText("\n", 1)
+                    }
+                }
             }
         }
 
@@ -1086,16 +1171,35 @@ private fun toggleConvertMode() {
     }
 
     override fun onStartInput(
-        attribute: android.view.inputmethod.EditorInfo?,
+        attribute: EditorInfo?,
         restarting: Boolean
     ) {
         super.onStartInput(attribute, restarting)
-        Log.i(diagnosticTag, "INPUT onStartInput")
 
         currentText = ""
         composingStart = -1
         composingEnd = -1
         handlingPaste = false
+
+        val action = attribute?.imeOptions
+            ?.and(EditorInfo.IME_MASK_ACTION)
+            ?: EditorInfo.IME_ACTION_UNSPECIFIED
+
+        val actionName = when (action) {
+            EditorInfo.IME_ACTION_GO -> "GO"
+            EditorInfo.IME_ACTION_SEARCH -> "SEARCH"
+            EditorInfo.IME_ACTION_SEND -> "SEND"
+            EditorInfo.IME_ACTION_DONE -> "DONE"
+            EditorInfo.IME_ACTION_NEXT -> "NEXT"
+            EditorInfo.IME_ACTION_PREVIOUS -> "PREVIOUS"
+            EditorInfo.IME_ACTION_NONE -> "NONE"
+            else -> "UNSPECIFIED"
+        }
+
+        Log.i(
+            diagnosticTag,
+            "INPUT onStartInput | action=$actionName | restarting=$restarting"
+        )
     }
 
     override fun onFinishInput() {
