@@ -458,7 +458,7 @@ override fun onCreateInputView(): View {
         browser,
         FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
+            dp(finalHeight)
         )
     )
 
