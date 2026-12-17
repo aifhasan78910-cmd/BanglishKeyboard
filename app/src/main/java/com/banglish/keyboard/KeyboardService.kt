@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.app.AlertDialog
 import android.view.ViewGroup
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
@@ -435,16 +436,6 @@ override fun onCreateInputView(): View {
 }
 
 
-override fun onStartInput(
-    attribute: android.view.inputmethod.EditorInfo?,
-    restarting: Boolean
-) {
-    super.onStartInput(attribute, restarting)
-    recordDiagnosticStage(
-        "ANDROID onStartInput | restarting=$restarting | connection=${currentInputConnection != null}"
-    )
-}
-
 override fun onStartInputView(
     info: android.view.inputmethod.EditorInfo?,
     restarting: Boolean
@@ -460,11 +451,6 @@ override fun onFinishInputView(finishingInput: Boolean) {
     super.onFinishInputView(finishingInput)
 }
 
-override fun onFinishInput() {
-    recordDiagnosticStage("ANDROID onFinishInput")
-    super.onFinishInput()
-}
-
 override fun onWindowShown() {
     super.onWindowShown()
     recordDiagnosticStage("ANDROID KEYBOARD WINDOW SHOWN")
@@ -473,27 +459,6 @@ override fun onWindowShown() {
 override fun onWindowHidden() {
     recordDiagnosticStage("ANDROID KEYBOARD WINDOW HIDDEN")
     super.onWindowHidden()
-}
-
-override fun onUpdateSelection(
-    oldSelStart: Int,
-    oldSelEnd: Int,
-    newSelStart: Int,
-    newSelEnd: Int,
-    candidatesStart: Int,
-    candidatesEnd: Int
-) {
-    super.onUpdateSelection(
-        oldSelStart,
-        oldSelEnd,
-        newSelStart,
-        newSelEnd,
-        candidatesStart,
-        candidatesEnd
-    )
-    recordDiagnosticStage(
-        "INPUT SELECTION | old=$oldSelStart,$oldSelEnd new=$newSelStart,$newSelEnd"
-    )
 }
 
 private fun updateComposition() {
