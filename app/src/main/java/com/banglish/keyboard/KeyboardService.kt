@@ -143,9 +143,9 @@ override fun onCreateInputView(): View {
     ).getInt("keyboard_height", 270)
 
     val finalHeight = maxOf(
-        savedHeight,
-        htmlKeyboardHeight + 44
-    )
+    savedHeight,
+    htmlKeyboardHeight + 38
+)
 
     val container = FrameLayout(this).apply {
         setBackgroundColor(Color.rgb(16, 16, 16))
