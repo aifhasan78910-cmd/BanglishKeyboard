@@ -440,6 +440,8 @@ flex-shrink:0
 <div id="popup"></div>
 
 <script>
+/* Initialize language before Android callbacks */
+let currentLanguage="bn";
 
 
 
@@ -672,7 +674,7 @@ return String(category.emojis||"").split(/\s+/).filter(Boolean);
 }
 
 /* Keyboard States */
-let currentLanguage="bn";
+
 let bengaliAlternate=false;
 let englishShift=false;
 let currentMode="letters";
@@ -839,7 +841,7 @@ const englishUpperKeys=[
 {x:50.74,y:13.00,w:8.43,h:18.88,t:"Y",a:"6",image:"englishUpper-6.png",altImages:["number-en-6.png"]},
 {x:60.74,y:13.00,w:8.43,h:18.88,t:"U",a:"7",image:"englishUpper-7.png",altImages:["number-en-7.png"]},
 {x:70.74,y:13.00,w:8.43,h:18.88,t:"I",a:"8",image:"englishUpper-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:13.00,w:8.43,h:18.88,t:"O",a:"9",image:"englishUpper-9.png",altImages:["number-en-9.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"O",a:"9",image:"english-9.png",altImages:["number-en-9.png"]},
 {x:90.74,y:13.00,w:8.43,h:18.88,t:"P",a:"0",image:"englishUpper-10.png",altImages:["number-en-10.png"]},
 
 {x:5.74,y:35.29,w:8.43,h:18.88,t:"A",alts:["@","à","á","â","ä","ā","å","ã","ǣ","æ"],image:"englishUpper-11.png"},
@@ -873,16 +875,16 @@ const englishUpperKeys=[
 
 /* বাংলা সংখ্যা লেআউট */
 const numberKeysBn=[
-{x:.74,y:13.00,w:8.43,h:18.88,t:"১",a:"1",image:"number-bn-1.png",altImages:["number-en-1.png"]},
-{x:10.74,y:13.00,w:8.43,h:18.88,t:"২",a:"2",image:"number-bn-2.png",altImages:["number-en-2.png"]},
-{x:20.74,y:13.00,w:8.43,h:18.88,t:"৩",a:"3",image:"number-bn-3.png",altImages:["number-en-3.png"]},
-{x:30.74,y:13.00,w:8.43,h:18.88,t:"৪",a:"4",image:"number-bn-4.png",altImages:["number-en-4.png"]},
-{x:40.74,y:13.00,w:8.43,h:18.88,t:"৫",a:"5",image:"number-bn-5.png",altImages:["number-en-5.png"]},
-{x:50.74,y:13.00,w:8.43,h:18.88,t:"৬",a:"6",image:"number-bn-6.png",altImages:["number-en-6.png"]},
-{x:60.74,y:13.00,w:8.43,h:18.88,t:"৭",a:"7",image:"number-bn-7.png",altImages:["number-en-7.png"]},
-{x:70.74,y:13.00,w:8.43,h:18.88,t:"৮",a:"8",image:"number-bn-8.png",altImages:["number-en-8.png"]},
-{x:80.74,y:13.00,w:8.43,h:18.88,t:"৯",a:"9",image:"number-bn-9.png",altImages:["number-en-9.png"]},
-{x:90.74,y:13.00,w:8.43,h:18.88,t:"০",a:"0",image:"number-bn-10.png",altImages:["number-en-10.png"]},
+{x:.74,y:13.00,w:8.43,h:18.88,t:"১",a:"1",image:"15_১.png",altImages:["number-en-1.png"]},
+{x:10.74,y:13.00,w:8.43,h:18.88,t:"২",a:"2",image:"16_২.png",altImages:["number-en-2.png"]},
+{x:20.74,y:13.00,w:8.43,h:18.88,t:"৩",a:"3",image:"17_৩.png",altImages:["number-en-3.png"]},
+{x:30.74,y:13.00,w:8.43,h:18.88,t:"৪",a:"4",image:"18_৪.png",altImages:["number-en-4.png"]},
+{x:40.74,y:13.00,w:8.43,h:18.88,t:"৫",a:"5",image:"19_৫.png",altImages:["number-en-5.png"]},
+{x:50.74,y:13.00,w:8.43,h:18.88,t:"৬",a:"6",image:"20_৬.png",altImages:["number-en-6.png"]},
+{x:60.74,y:13.00,w:8.43,h:18.88,t:"৭",a:"7",image:"21_৭.png",altImages:["number-en-7.png"]},
+{x:70.74,y:13.00,w:8.43,h:18.88,t:"৮",a:"8",image:"22_৮.png",altImages:["number-en-8.png"]},
+{x:80.74,y:13.00,w:8.43,h:18.88,t:"৯",a:"9",image:"23_৯.png",altImages:["number-en-9.png"]},
+{x:90.74,y:13.00,w:8.43,h:18.88,t:"০",a:"0",image:"24_০.png",altImages:["number-en-10.png"]},
 
 {x:.74,y:35.29,w:8.43,h:18.88,t:"@",image:"number-11.png"},
 {x:10.74,y:35.29,w:8.43,h:18.88,t:"#",image:"number-12.png"},
@@ -1239,7 +1241,7 @@ function preloadPopupImages(){
 }
 
 /* কিবোর্ড চালুর সময় ছবিগুলো আগাম লোড */
-preloadPopupImages();
+// Popup images are loaded only when the popup opens.
 
 /* পপআপের বিকল্প নির্বাচন */
 function updatePopupSelection(x,y){
