@@ -9,6 +9,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.widget.TextView
+import android.widget.ScrollView
+import android.widget.Button
+import android.view.Gravity
+import android.app.AlertDialog
 import android.view.ViewGroup
 import android.view.inputmethod.InputConnection
 import android.webkit.JavascriptInterface
@@ -44,6 +49,132 @@ class KeyboardService : InputMethodService() {
     private var lastKeyboardActionAt = 0L
 
     private var webView: WebView? = null
+
+    private val diagnosticErrors = mutableListOf<String>()
+
+    @Volatile
+    private var diagnosticDom = "পৃষ্ঠা এখনো পরীক্ষা করা হয়নি"
+
+
+    private val diagnosticStages = mutableListOf<String>()
+
+    private fun recordDiagnosticStage(stage: String) {
+        val time = java.text.SimpleDateFormat(
+            "HH:mm:ss.SSS",
+            java.util.Locale.getDefault()
+        ).format(java.util.Date())
+
+        synchronized(diagnosticStages) {
+            if (diagnosticStages.size >= 150) {
+                diagnosticStages.removeAt(0)
+            }
+            diagnosticStages.add("$time | $stage")
+        }
+    }
+
+    private fun getSystemDiagnosticInfo(): String {
+        return buildString {
+            appendLine("Android: ${android.os.Build.VERSION.RELEASE}")
+            appendLine("SDK: ${android.os.Build.VERSION.SDK_INT}")
+            appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+            appendLine("WebView exists: ${webView != null}")
+            appendLine("InputConnection available: ${currentInputConnection != null}")
+            appendLine("Input view active: ${isInputViewShown}")
+            appendLine("Main thread: ${Looper.myLooper() == Looper.getMainLooper()}")
+        }
+    }
+
+    private fun addDiagnosticError(message: String) {
+        synchronized(diagnosticErrors) {
+            if (diagnosticErrors.size >= 100) {
+                diagnosticErrors.removeAt(0)
+            }
+            diagnosticErrors.add(message)
+        }
+    }
+
+    private fun showDiagnosticReport() {
+        val errors = synchronized(diagnosticErrors) {
+            diagnosticErrors.toList()
+        }
+
+        val report = buildString {
+            appendLine("BANGLISH KEYBOARD DIAGNOSTIC")
+            appendLine(
+                "সময়: ${
+                    java.text.SimpleDateFormat(
+                        "dd/MM/yyyy HH:mm:ss",
+                        java.util.Locale.getDefault()
+                    ).format(java.util.Date())
+                }"
+            )
+            appendLine()
+            appendLine("ANDROID SYSTEM STATUS")
+            appendLine(getSystemDiagnosticInfo())
+            appendLine()
+            appendLine("WEBVIEW STATUS")
+            appendLine(diagnosticDom)
+            appendLine()
+            appendLine("ERROR COUNT: ${errors.size}")
+            appendLine()
+            appendLine("STARTUP / SYSTEM EVENT HISTORY")
+
+            val stages = synchronized(diagnosticStages) {
+                diagnosticStages.toList()
+            }
+
+            if (stages.isEmpty()) {
+                appendLine("কোনো stage record নেই।")
+            } else {
+                stages.forEach { appendLine(it) }
+            }
+            appendLine()
+
+            if (errors.isEmpty()) {
+                appendLine("এখনো কোনো error ধরা পড়েনি।")
+            } else {
+                errors.forEachIndexed { index, error ->
+                    appendLine("${index + 1}. $error")
+                }
+            }
+        }
+
+        val textView = TextView(this).apply {
+            text = report
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+
+        val scroll = ScrollView(this).apply {
+            addView(textView)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Keyboard ERROR Report")
+            .setView(scroll)
+            .setPositiveButton("বন্ধ করুন", null)
+            .setNeutralButton("Copy") { _, _ ->
+                val clipboard =
+                    getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+
+                clipboard.setPrimaryClip(
+                    android.content.ClipData.newPlainText(
+                        "Keyboard diagnostic",
+                        report
+                    )
+                )
+            }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.window?.setType(
+                android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+            )
+        }
+
+        dialog.show()
+    }
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun dp(value: Int): Int {
@@ -71,8 +202,7 @@ class KeyboardService : InputMethodService() {
 
     @SuppressLint("SetJavaScriptEnabled")
 override fun onCreateInputView(): View {
-    Log.i(diagnosticTag, "VIEW onCreateInputView START")
-
+    recordDiagnosticStage("INPUT VIEW CREATION STARTED")
     loadSettings()
     autoTranslateEnabled = false
     currentText = ""
@@ -82,9 +212,8 @@ override fun onCreateInputView(): View {
         resources.displayMetrics.widthPixels /
             resources.displayMetrics.density
 
-    val htmlKeyboardHeight = ceil(
-        displayWidthDp * 874.0 / 1080.0
-    ).toInt() + 30
+    val htmlKeyboardHeight =
+        ceil(displayWidthDp * 874.0 / 1080.0).toInt() + 30
 
     val savedHeight = getSharedPreferences(
         "keyboard_settings",
@@ -130,10 +259,12 @@ override fun onCreateInputView(): View {
             override fun onConsoleMessage(
                 message: ConsoleMessage
             ): Boolean {
-                Log.e(
-                    diagnosticTag,
-                    "JS CONSOLE: ${message.message()} | LINE=${message.lineNumber()} | SOURCE=${message.sourceId()}"
-                )
+                val error =
+                    "JS ${message.messageLevel()}: ${message.message()} | LINE=${message.lineNumber()} | SOURCE=${message.sourceId()}"
+
+                addDiagnosticError(error)
+                recordDiagnosticStage("JAVASCRIPT CONSOLE ERROR: $error")
+                Log.e(diagnosticTag, error)
                 return true
             }
         }
@@ -157,43 +288,64 @@ override fun onCreateInputView(): View {
                 url: String?,
                 favicon: android.graphics.Bitmap?
             ) {
-                Log.i(diagnosticTag, "WEBVIEW START: $url")
+                recordDiagnosticStage("WEBVIEW PAGE START: $url")
             }
 
             override fun onPageFinished(
                 view: WebView?,
                 url: String?
             ) {
-                Log.i(diagnosticTag, "WEBVIEW FINISHED: $url")
+                recordDiagnosticStage("WEBVIEW PAGE FINISHED: $url")
 
-                view?.let { web ->
-                    web.visibility = View.VISIBLE
-                    web.alpha = 1f
-                    web.requestLayout()
-                    web.invalidate()
+                view?.evaluateJavascript("""
+                    (function() {
+                        window.onerror = function(message, source, line, column) {
+                            AndroidImeBridge.reportError(
+                                'JS ERROR: ' + message + ' | ' +
+                                source + ':' + line + ':' + column
+                            );
+                        };
 
-                    web.evaluateJavascript("""
-                        (function() {
-                            const k = document.getElementById('keyboard');
-                            const keys = document.querySelectorAll('.key');
-                            const visible = document.querySelectorAll('.key:not(.hidden-layout)');
-                            const imgs = document.querySelectorAll('.key img');
-                            return JSON.stringify({
-                                ready: document.readyState,
-                                body: !!document.body,
-                                keyboard: !!k,
-                                keyboardWidth: k ? k.getBoundingClientRect().width : 0,
-                                keyboardHeight: k ? k.getBoundingClientRect().height : 0,
-                                totalKeys: keys.length,
-                                visibleKeys: visible.length,
-                                images: imgs.length,
-                                loadedImages: Array.from(imgs).filter(i => i.complete && i.naturalWidth > 0).length,
-                                background: document.body ? getComputedStyle(document.body).backgroundColor : 'none'
-                            });
-                        })();
-                    """.trimIndent()) { result ->
-                        Log.i(diagnosticTag, "WEBVIEW DOM CHECK: $result")
-                    }
+                        window.addEventListener('unhandledrejection', function(e) {
+                            AndroidImeBridge.reportError(
+                                'PROMISE ERROR: ' + String(e.reason)
+                            );
+                        });
+
+                        document.addEventListener('error', function(e) {
+                            if (e.target && e.target.tagName === 'IMG') {
+                                AndroidImeBridge.reportError(
+                                    'IMAGE ERROR: ' + e.target.src
+                                );
+                            }
+                        }, true);
+
+                        const k = document.getElementById('keyboard');
+                        const keys = document.querySelectorAll('.key');
+                        const visible = document.querySelectorAll(
+                            '.key:not(.hidden-layout)'
+                        );
+                        const imgs = document.querySelectorAll('.key img');
+
+                        return JSON.stringify({
+                            ready: document.readyState,
+                            body: !!document.body,
+                            keyboard: !!k,
+                            width: k ? k.getBoundingClientRect().width : 0,
+                            height: k ? k.getBoundingClientRect().height : 0,
+                            totalKeys: keys.length,
+                            visibleKeys: visible.length,
+                            images: imgs.length,
+                            loadedImages: Array.from(imgs).filter(
+                                i => i.complete && i.naturalWidth > 0
+                            ).length,
+                            background: document.body
+                                ? getComputedStyle(document.body).backgroundColor
+                                : 'none'
+                        });
+                    })();
+                """.trimIndent()) { result ->
+                    diagnosticDom = result ?: "DOM result unavailable"
                 }
             }
 
@@ -202,10 +354,21 @@ override fun onCreateInputView(): View {
                 request: WebResourceRequest?,
                 error: android.webkit.WebResourceError?
             ) {
-                Log.e(
-                    diagnosticTag,
+                recordDiagnosticStage("WEBVIEW RESOURCE ERROR")
+                addDiagnosticError(
                     "WEBVIEW ERROR: ${error?.errorCode} ${error?.description} URL=${request?.url}"
                 )
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: android.webkit.RenderProcessGoneDetail?
+            ): Boolean {
+                recordDiagnosticStage("WEBVIEW RENDERER CRASHED")
+                addDiagnosticError(
+                    "WEBVIEW RENDER PROCESS GONE: crashed=${detail?.didCrash()}"
+                )
+                return true
             }
         }
 
@@ -222,7 +385,32 @@ override fun onCreateInputView(): View {
             ViewGroup.LayoutParams.MATCH_PARENT
         )
     )
-container.minimumHeight = dp(finalHeight)
+
+    // Native Android ERROR button, separate from HTML keyboard.
+    val errorButton = Button(this).apply {
+        text = "ERROR"
+        textSize = 10f
+        isAllCaps = true
+        setTextColor(Color.WHITE)
+        setBackgroundColor(Color.rgb(170, 35, 35))
+        elevation = dp(8).toFloat()
+        setOnClickListener {
+            showDiagnosticReport()
+        }
+    }
+
+    container.addView(
+        errorButton,
+        FrameLayout.LayoutParams(
+            dp(68),
+            dp(38),
+            Gravity.TOP or Gravity.END
+        ).apply {
+            topMargin = dp(1)
+            marginEnd = dp(5)
+        }
+    )
+
     container.layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         dp(finalHeight)
@@ -244,6 +432,68 @@ container.minimumHeight = dp(finalHeight)
     }
 
     return container
+}
+
+
+override fun onStartInput(
+    attribute: android.view.inputmethod.EditorInfo?,
+    restarting: Boolean
+) {
+    super.onStartInput(attribute, restarting)
+    recordDiagnosticStage(
+        "ANDROID onStartInput | restarting=$restarting | connection=${currentInputConnection != null}"
+    )
+}
+
+override fun onStartInputView(
+    info: android.view.inputmethod.EditorInfo?,
+    restarting: Boolean
+) {
+    super.onStartInputView(info, restarting)
+    recordDiagnosticStage(
+        "ANDROID onStartInputView | restarting=$restarting | connection=${currentInputConnection != null}"
+    )
+}
+
+override fun onFinishInputView(finishingInput: Boolean) {
+    recordDiagnosticStage("ANDROID onFinishInputView | finishing=$finishingInput")
+    super.onFinishInputView(finishingInput)
+}
+
+override fun onFinishInput() {
+    recordDiagnosticStage("ANDROID onFinishInput")
+    super.onFinishInput()
+}
+
+override fun onWindowShown() {
+    super.onWindowShown()
+    recordDiagnosticStage("ANDROID KEYBOARD WINDOW SHOWN")
+}
+
+override fun onWindowHidden() {
+    recordDiagnosticStage("ANDROID KEYBOARD WINDOW HIDDEN")
+    super.onWindowHidden()
+}
+
+override fun onUpdateSelection(
+    oldSelStart: Int,
+    oldSelEnd: Int,
+    newSelStart: Int,
+    newSelEnd: Int,
+    candidatesStart: Int,
+    candidatesEnd: Int
+) {
+    super.onUpdateSelection(
+        oldSelStart,
+        oldSelEnd,
+        newSelStart,
+        newSelEnd,
+        candidatesStart,
+        candidatesEnd
+    )
+    recordDiagnosticStage(
+        "INPUT SELECTION | old=$oldSelStart,$oldSelEnd new=$newSelStart,$newSelEnd"
+    )
 }
 
 private fun updateComposition() {
@@ -585,6 +835,14 @@ private fun updateComposition() {
     }
 
     private inner class KeyboardBridge {
+        @JavascriptInterface
+        fun reportError(message: String?) {
+            addDiagnosticError(
+                message ?: "Unknown JavaScript error"
+            )
+        }
+
+
 
         @JavascriptInterface
         fun getDictionaryDiagnostics(): String {
