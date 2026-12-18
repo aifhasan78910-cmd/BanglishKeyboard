@@ -1,6 +1,7 @@
+
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "apkUrl": "https://github.com/aifhasan78910-cmd/BanglishKeyboard/releases/download/v1.2/BanglishKeyboard-release.apk",
-  "changelog": "ERROR diagnostic button and report panel removed. Keyboard error logging preserved."
+  "versionCode": 4,
+  "versionName": "1.3",
+  "apkUrl": "https://github.com/aifhasan78910-cmd/BanglishKeyboard/releases/download/v1.3/BanglishKeyboard-release.apk",
+  "changelog": "Update Center enabled. Improved release delivery and keyboard stability."
 }
