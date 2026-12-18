@@ -16,9 +16,9 @@ right:0;
 top:0;
 height:38px;
 display:flex;
-align-items:center;
+align-items:flex-end;
 gap:5px;
-padding:0px 6px 6px;
+padding:0px 6px 0px;
 background:#292929;
 z-index:20;
 }
@@ -398,38 +398,6 @@ flex-shrink:0
 }
 
 
-/* BANGLESS KEYBOARD FIVE LAYER COLORS */
-
-/* 1. Background Layer */
-body {
-    background: #FF0000 !important;
-    background-image: none !important;
-}
-
-/* Keyboard Spacer Layer - আগের কালো রং */
-#keyboardSpacer {
-    background: #000000 !important;
-    background-image: none !important;
-}
-
-/* 2. Main Bangla Keyboard Layer */
-.keyboard {
-    background: #FF00F2 !important;
-    background-image: none !important;
-}
-
-/* 3. Voice & Translation Layer */
-#voiceButton, #translateButton {
-    background: #0000FF !important;
-    background-image: none !important;
-}
-
-/* 4. Suggestion Layer */
-#suggestionLayer {
-    background: #5500FF !important;
-    background-image: none !important;
-}
-
 </style>
 </head>
 
@@ -528,8 +496,7 @@ function positionSuggestionLayer(){
     const keyboardRect = keyboard.getBoundingClientRect();
     const layerHeight = suggestionLayer.offsetHeight || 38;
 
-    suggestionLayer.style.top =
-        Math.max(0, keyboardRect.top + keyboardRect.height * 0.1442 - layerHeight - 4) + "px";
+    suggestionLayer.style.top = keyboardRect.top + "px";
 
     suggestionLayer.style.bottom = "auto";
 }

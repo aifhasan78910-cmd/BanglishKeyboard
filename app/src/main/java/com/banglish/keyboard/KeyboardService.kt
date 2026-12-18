@@ -214,7 +214,7 @@ override fun onCreateInputView(): View {
     )
 
     val container = FrameLayout(this).apply {
-        setBackgroundColor(Color.rgb(255, 170, 0))
+        setBackgroundColor(Color.rgb(16, 16, 16))
         minimumHeight = dp(finalHeight)
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -223,7 +223,7 @@ override fun onCreateInputView(): View {
     }
 
     val browser = WebView(this).apply {
-        setBackgroundColor(Color.rgb(255, 170, 0))
+        setBackgroundColor(Color.rgb(16, 16, 16))
         setLayerType(View.LAYER_TYPE_NONE, null)
 
         visibility = View.VISIBLE
@@ -560,6 +560,38 @@ private fun updateComposition() {
         lastKeyboardActionAt = SystemClock.uptimeMillis()
     }
 
+    private fun containsEmoji(text: String): Boolean {
+        var index = 0
+
+        while (index < text.length) {
+            val codePoint = Character.codePointAt(text, index)
+
+            if (
+                codePoint in 0x1F000..0x1FAFF ||
+                codePoint in 0x2600..0x27BF ||
+                codePoint in 0x2300..0x23FF ||
+                codePoint in 0x2B00..0x2BFF ||
+                codePoint == 0x00A9 ||
+                codePoint == 0x00AE ||
+                codePoint == 0x203C ||
+                codePoint == 0x2049 ||
+                codePoint == 0x2122 ||
+                codePoint == 0x2139 ||
+                codePoint == 0x3030 ||
+                codePoint == 0x303D ||
+                codePoint == 0x3297 ||
+                codePoint == 0x3299 ||
+                codePoint == 0x20E3
+            ) {
+                return true
+            }
+
+            index += Character.charCount(codePoint)
+        }
+
+        return false
+    }
+
     private fun insertText(
         text: String,
         language: String
@@ -574,6 +606,12 @@ private fun updateComposition() {
         if (newBanglaLayout != banglaLayout) {
             commitComposition()
             banglaLayout = newBanglaLayout
+        }
+
+        if (containsEmoji(text)) {
+            commitComposition()
+            connection.commitText(text, 1)
+            return
         }
 
         text.forEach { character ->
