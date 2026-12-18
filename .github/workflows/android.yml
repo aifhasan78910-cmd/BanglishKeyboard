@@ -1,12 +1,12 @@
 name: Build Banglish Keyboard APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    tags:
+      - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -47,9 +47,17 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease
 
-      - name: Upload Release APK
+      - name: Prepare release APK
+        run: cp app/build/outputs/apk/release/app-release.apk BanglishKeyboard-release.apk
+
+      - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: BanglishKeyboard-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: BanglishKeyboard-release.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BanglishKeyboard-release.apk

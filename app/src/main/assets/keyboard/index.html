@@ -493,10 +493,10 @@ function positionSuggestionLayer(){
     if(!keyboard || !suggestionLayer) return;
 
     const keyboardRect = keyboard.getBoundingClientRect();
-    const layerHeight = suggestionLayer.offsetHeight || 44;
+    const layerHeight = suggestionLayer.offsetHeight || 38;
 
     suggestionLayer.style.top =
-        Math.max(0, keyboardRect.top + keyboardRect.height * 0.1442 - layerHeight) + "px";
+        Math.max(0, keyboardRect.top + keyboardRect.height * 0.1442 - layerHeight - 4) + "px";
 
     suggestionLayer.style.bottom = "auto";
 }
