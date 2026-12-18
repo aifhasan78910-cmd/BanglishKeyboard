@@ -496,7 +496,7 @@ function positionSuggestionLayer(){
     const layerHeight = suggestionLayer.offsetHeight || 44;
 
     suggestionLayer.style.top =
-        Math.max(0, keyboardRect.top - layerHeight + 42.5) + "px";
+        Math.max(0, keyboardRect.top + keyboardRect.height * 0.1442 - layerHeight) + "px";
 
     suggestionLayer.style.bottom = "auto";
 }
@@ -601,43 +601,43 @@ const emojiDeleteBtn=document.getElementById("emojiDeleteBtn");
 const defaultEmojiCategories=[
 {
 name:"",
-emojis:"🙂 🙃 🥲 😊 😀 😃 😄 😁 😆 😅 🤣 😂 🫠 😉 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬"
+emojis:"🙂 😊 ☺️ 🥲 🥹 🙂‍↕️ 🙂‍↔️ 😌 😀 😃 😄 😁 😆 😅 😂 🤣 😉 😗 😙 😚 😘 🥰 😍 🤩 🥳 🫠 🙃 😏 🤤 😋 😛 😝 😜 🤪 🫪 🤗 🫣 🤭 🫢 🤫 🤔 🫡 🤐 🫥 😶 😶‍🌫️ 😐 😑 😬 😒 🙄 😮‍💨 🤨 🧐 😤 😠 😡 🤬 😔 🥺 😞 😓 😟 😥 😢 😭 ☹️ 🙁 🫤 😕 😰 😨 😱 😧 😦 😮 😯 😲 😳 🤯 😖 😣 😩 😫 😵 😵‍💫 🫨 🥴 🥵 🥶 🤢 🤮 🫩 😴 😪 🤧 🤒 🤕 😷 🤥 😇 🤠 🤑 🤓 😎 🥸 🤡 💩 😈 👿 👻 💀 ☠️ 🤖 👹 👺 ☃️ ⛄ 👽 👾 🌚 🌝 🌞 🌛 🌜 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💫 ⭐ 🌟 ✨ ⚡ 💥 🫯 💢 💨 💤 🕳️ 🔥 💯 🎉 🎊 🙋 🙋‍♂️ 🙋‍♀️ 💁 💁‍♂️ 💁‍♀️ 🙇 🙇‍♂️ 🙇‍♀️ 🙆 🙆‍♂️ 🙆‍♀️ 🙅 🙅‍♂️ 🙅‍♀️ 🤷 🤷‍♂️ 🤷‍♀️ 🤦 🤦‍♂️ 🤦‍♀️ 🙍 🙍‍♂️ 🙍‍♀️ 🙎 🙎‍♂️ 🙎‍♀️ 🧏 🧏‍♂️ 🧏‍♀️ 👶 🧒 👦 👧 🧑 👱 👨 🧔 👩 🧓 👴 👵 🤰 🫃 🫄 🤱 🧑‍🍼 👨‍🍼 👩‍🍼 🤵 🤵‍♂️ 🤵‍♀️ 👰 👰‍♂️ 👰‍♀️ 🫅 🤴 👸 👳 👳‍♂️ 👳‍♀️ 👲 🧕 👼 🎅 🤶 🧑‍🎄 👭 🧑‍🤝‍🧑 👬 💑 👨‍❤️‍👨 👩‍❤️‍👩 💏 👨‍❤️‍💋‍👨 👩‍❤️‍💋‍👩 👪 👨‍👩‍👦 👨‍👩‍👧 👨‍👩‍👧‍👦 👨‍👩‍👦‍👦 👨‍👩‍👧‍👧 👨‍👦 👨‍👦‍👦 👨‍👧 👨‍👧‍👦 👨‍👧‍👧 👩‍👦 👩‍👦‍👦 👩‍👧 👩‍👧‍👦 👩‍👧‍👧 🗣️ 👤 👥 🫂 👣 🧑‍⚕️ 👨‍⚕️ 👩‍⚕️ 🧑‍🎓 👨‍🎓 👩‍🎓 🧑‍🏫 👨‍🏫 👩‍🏫 🧑‍⚖️ 👨‍⚖️ 👩‍⚖️ 🧑‍🌾 👨‍🌾 👩‍🌾 🧑‍🍳 👨‍🍳 👩‍🍳 🧑‍🔧 👨‍🔧 👩‍🔧 🧑‍🏭 👨‍🏭 👩‍🏭 🧑‍💼 👨‍💼 👩‍💼 🧑‍🔬 👨‍🔬 👩‍🔬 🧑‍💻 👨‍💻 👩‍💻 🧑‍🎤 👨‍🎤 👩‍🎤 🧑‍🎨 👨‍🎨 👩‍🎨 🧑‍✈️ 👨‍✈️ 👩‍✈️ 🧑‍🚀 👨‍🚀 👩‍🚀 🧑‍🚒 👨‍🚒 👩‍🚒 👮 👮‍♂️ 👮‍♀️ 🕵️ 🕵️‍♂️ 🕵️‍♀️ 💂 💂‍♂️ 💂‍♀️ 🥷 👷 👷‍♂️ 👷‍♀️ 🦸 🦸‍♂️ 🦸‍♀️ 🦹 🦹‍♂️ 🦹‍♀️ 🧙 🧙‍♂️ 🧙‍♀️ 🧚 🧚‍♂️ 🧚‍♀️ 🧛 🧛‍♂️ 🧛‍♀️ 🧜 🧜‍♂️ 🧜‍♀️ 🧝 🧝‍♂️ 🧝‍♀️ 🧞 🧞‍♂️ 🧞‍♀️ 🧟 🧟‍♂️ 🧟‍♀️ 🧌 💆 💆‍♂️ 💆‍♀️ 💇 💇‍♂️ 💇‍♀️ 🚶 🚶‍♂️ 🚶‍♀️ 🧍 🧍‍♂️ 🧍‍♀️ 🧎 🧎‍♂️ 🧎‍♀️ 🧑‍🦯 👨‍🦯 👩‍🦯 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽 🏃 🏃‍♂️ 🏃‍♀️ 💃 🕺 🕴️ 👯 👯‍♂️ 👯‍♀️ 🧖 🧖‍♂️ 🧖‍♀️ 🧗 🧗‍♂️ 🧗‍♀️ 🤺 🏇 ⛷️ 🏂 🏌️ 🏌️‍♂️ 🏌️‍♀️ 🏄 🏄‍♂️ 🏄‍♀️ 🚣 🚣‍♂️ 🚣‍♀️ 🏊 🏊‍♂️ 🏊‍♀️ ⛹️ ⛹️‍♂️ ⛹️‍♀️ 🏋️ 🏋️‍♂️ 🏋️‍♀️ 🚴 🚴‍♂️ 🚴‍♀️ 🚵 🚵‍♂️ 🚵‍♀️ 🤸 🤸‍♂️ 🤸‍♀️ 🤼 🤼‍♂️ 🤼‍♀️ 🤽 🤽‍♂️ 🤽‍♀️ 🤾 🤾‍♂️ 🤾‍♀️ 🤹 🤹‍♂️ 🤹‍♀️ 🪷 🛀 🛌"
 },
 {
 name:"",
-emojis:"💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍"
+emojis:"❤️ 🩷 🧡 💛 💚 🩵 💙 💜 🤎 🖤 🩶 🤍 ♥️ ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 ❤️‍🔥 ❤️‍🩹 💔 💋 🫂 🧠 🫀 🫁 🩸 🦷 🦴 🦠 💦 🫆 👀 👁️ 👂 🦻 👃 👄 🫦 👅 🗣️ 👤 👥 🙏 👣 👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🫰 🤙 🫵 👉 👈 ☝️ 👇 🖕 🤘 🤟 ✍️ 💪 🦾 🦿 🦵 🦶 👏 🙌 🫶 👐 🤲 🤝 💅 🤳 🤛 🤜 ✊ 👊 🫳 🫴 🫱 🫲 🫸 🫷 👍 👎"
 },
 {
 name:"",
-emojis:"😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤"
+emojis:"💐 🌹 🥀 🌺 🌷 🪷 🌸 💮 🏵️ 🪻 🌻 🌼 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🌾 🪴 🌵 🌴 🪾 🌳 🌲 🪵 🪹 🪺 🍄 🪨 🛘 ⛰️ 🏔️ 🏜️ 🏞️ 🏝️ 🏖️ 🌅 🌄 🌊 💧 💦 ☔ 🌈 🌬️ ❄️ ☃️ ⛄ 🌡️ 🔥 🌋 🌀 🌪️ ⚡ ☁️ 🌨️ 🌧️ 🌩️ ⛈️ 🌥️ 🌦️ ⛅ 🌤️ ☀️ 🌫️ 🌞 🌝 🌚 🌜 🌛 🌙 🌑 🌒 🌓 🌔 🌕 🌖 🌗 🌘 ⭐ 🌟 ✨ 🌠 🌌 ☄️ 🪐 🌍 🌎 🌏 🕳️ 🙈 🙉 🙊 🐵 🦍 🦧 🐒 🦁 🐯 🐱 🐈 🐈‍⬛ 🐆 🐅 🐶 🐕 🦮 🐕‍🦺 🐩 🐺 🦊 🦝 🐻 🐻‍❄️ 🐨 🐼 🦡 🦨 🦦 🦔 🐇 🐰 🐹 🐭 🐁 🐿️ 🦫 🐷 🐽 🐗 🐮 🐄 🐂 🐃 🦬 🐴 🐎 🫎 🫏 🦄 🦓 🦌 🦙 🐫 🐪 🦒 🐘 🦣 🦏 🦛 🦘 🦥 🐦 🐦‍⬛ 🦅 🦉 🦇 🪽 🪶 🐓 🐔 🐣 🐤 🐥 🦤 🦢 🦆 🪿 🦩 🦚 🐦‍🔥 🦃 🦜 🕊️ 🐧 🦭 🦈 🫍 🐬 🐳 🐋 🐟 🐠 🐡 🦐 🦞 🦀 🦑 🐙 🪼 🦪 🪸 🫧 🐊 🐢 🦎 🐍 🐲 🐉 🦖 🦕 🐸 🐌 🐚 🕷️ 🕸️ 🦂 🐜 🦗 🪲 🦟 🪳 🪰 🐝 🐞 🦋 🐛 🪱 🦠 🐾"
 },
 {
 name:"",
-emojis:"👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳"
+emojis:"🍇 🍈 🍉 🍊 🍋 🍌 🍍 🥭 🍎 🍏 🍐 🍑 🍒 🍓 🫐 🥝 🥥 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦀 🦞 🦐 🦑 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🍶 🍾 🍷 🍸 🍹 🍺 🍻 🥂 🥃 🫗 🥤 🧋 🧃 🧉 🧊 🥢 🍽️ 🍴 🥄 🔪 🫙"
 },
 {
 name:"",
-emojis:"💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦"
+emojis:"🎉 🎊 🎈 ✨ 🎆 🎇 🧨 🎃 🎄 🎋 🎍 🎎 🎏 🎐 🎑 🪅 🪩 🧧 🎀 🎁 🎗️ 🎟️ 🎫 🏆 🥇 🥈 🥉 🏅 ⚽ ⚾ 🥎 🏀 🏐 🏈 🏉 🎾 🥏 🏏 🏑 🏒 🥍 🏓 🏸 🥊 🥋 🥅 ⛳ ⛸️ 🎣 🤿 🎽 🎿 🛷 🎯 🎳 🎱 🪀 🪁 🔮 🪄 🧿 🪬 🎮 🕹️ 🎰 🎲 🧩 🧸 🪆 ♟️ 🃏 🀄 🎴 ♠️ ♥️ ♦️ ♣️ 🎨 🖼️ 🎭 🎪 🧵 🪡 🧶 🪢"
 },
 {
 name:"",
-emojis:"👶 🧒 👦 👧 🧑 👨 🧔 🧔‍♂️ 🧔‍♀️ 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 🧑‍🦰 👩‍🦱 🧑‍🦱 👩‍🦳 🧑‍🦳 👩‍🦲 🧑‍🦲 👱‍♀️ 👱‍♂️ 🧓 👴 👵"
+emojis:"🚗 🚕 🚙 🚌 🚎 🚐 🛻 🚚 🚛 🚜 🏎️ 🚓 🚑 🚒 🏍️ 🛵 🚲 🛴 🛹 🛼 🛺 🦼 🦽 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚝 🚞 🚋 🚠 🚡 🚟 ✈️ 🛩️ 🛫 🛬 🪂 🚁 🛸 🚀 🛰️ 💺 🧳 ⛵ 🚤 🛥️ 🛳️ ⛴️ 🚢 🛶 🚣 🛟 ⚓ 🛣️ 🛤️ ⛽ 🛞 🚧 🚨 🚦 🚥 🛑 🚏 🗺️ 🧭 🏁 🚩 🎌 🏴 🏳️ 📍 📌 🛎️ 🎒 🎫 🎟️ 🏠 🏡 🛖 ⛺ 🏕️ 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 🏙️ 🌆 🌇 🌃 🌉 🌁 ⛲ 🗼 🗽 🗿 🎡 🎢 🎠 💈 🎪 🏭 🏗️ 🏯 🏰 🏟️ 🧱 🪵 🪨 🪜 🪟 🪞 🚪 🛋️ 🛏️ 🪑 🚽 🪠 🚿 🛁 🧯 🧰 🪛 🪚 🔩 ⚙️"
 },
 {
 name:"",
-emojis:"🙍‍♂️ 🙍‍♀️ 🙎‍♂️ 🙎‍♀️ 🙅‍♂️ 🙅‍♀️ 🙆‍♂️ 🙆‍♀️ 💁‍♂️ 💁‍♀️ 🙋‍♂️ 🙋‍♀️ 🧏 🧏‍♂️ 🧏‍♀️ 🙇‍♂️ 🙇‍♀️ 🤦‍♂️ 🤦‍♀️ 🤷‍♂️ 🤷‍♀️ 💆‍♂️ 💆‍♀️ 💇‍♂️ 💇‍♀️"
+emojis:"👓 🕶️ 🥽 🥼 👔 👕 🦺 👖 🧣 🧤 🧥 🧦 👗 👘 🥻 🩱 👚 👛 👜 👝 🛍️ 🎒 🩴 👞 👟 🥾 🥿 👠 👡 🩰 👢 👑 👒 🎩 🎓 🧢 🪖 ⛑️ 📿 💄 💍 💎 🔇 🔈 🔉 🔊 📢 📣 📯 🔔 🔕 🎼 🎵 🎶 🎙️ 🎚️ 🎛️ 🎤 🎧 📻 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘 📱 📲 ☎️ 📞 📟 📠 🔋 🪫 🔌 💻 🖥️ 🖨️ ⌨️ 🖱️ 🖲️ 💽 💾 💿 📀 🧮 🎥 🎞️ 📽️ 🎬 📺 📷 📸 📹 📼 🔍 🔎 🕯️ 💡 🔦 🏮 🪔 📔 📕 📖 📗 📘 📙 📚 📓 📒 📃 📄 📰 🗞️ 📑 🔖 🏷️ 💰 🪙 💴 💵 💶 💷 💸 💳 🧾 💹 ✉️ 📧 📨 📩 📤 📥 📦 📫 📪 📬 📭 📮 🗳️ ✏️ ✒️ 🖋️ 🖊️ 🖌️ 🖍️ 📝 💼 📁 📂 🗂️ 📅 📆 🗒️ 🗓️ 📇 📈 📉 📊 📋 📌 📍 📎 🖇️ 📏 📐 ✂️ 🗃️ 🗄️ 🗑️ 🔒 🔓 🔏 🔐 🔑 🗝️ 🔨 🪓 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 🔫 🪃 🏹 🪚 🛡️ 🔧 🪛 🔩 🗜️ ⚖️ 🦯 🔗 ⛓️ 🪝 🧰 🧲 🪜 ⚗️ 🧪 🧫 🧬 🔬 🔭 📡 💉 🩸 💊 🩹 🩼 🩺 🩻 🚪 🛗 🪤 🪞 🪟 🪒 🛏️ 🧴 🛋️ 🧷 🪑 🧹 🚽 🧺 🪠 🧻 🚿 🪣 🛁 🧼 ⚱️ 🪦 ⚰️ 🚬 🛒 🧯 🧽 🪥 🫧 🗿 🪧 🪪"
 },
 {
 name:"",
-emojis:"🧑‍⚕️ 👨‍⚕️ 👩‍⚕️ 🧑‍🎓 👨‍🎓 👩‍🎓 🧑‍🏫 👨‍🏫 👩‍🏫 🧑‍⚖️ 👨‍⚖️ 👩‍⚖️ 🧑‍🌾 👨‍🌾 👩‍🌾 🧑‍🍳 👨‍🍳 👩‍🍳 🧑‍🔧 👨‍🔧 👩‍🔧 🧑‍🏭 👨‍🏭 👩‍🏭 🧑‍💼 👨‍💼 👩‍💼 🧑‍🔬 👨‍🔬 👩‍🔬 🧑‍💻 👨‍💻 👩‍💻 🧑‍🎤 👨‍🎤 👩‍🎤 🧑‍🎨 👨‍🎨 👩‍🎨 🧑‍✈️ 👨‍✈️ 👩‍✈️ 🧑‍🚀 👨‍🚀 👩‍🚀 🧑‍🚒 👨‍🚒 👩‍🚒"
+emojis:"🏧 🚭 ⚠️ ⛔ 🚫 🔞 🚯 🚱 🚳 🚷 🚸 ☢️ ☣️ 🆘 ♿ 🅿️ 🛂 🛃 🛄 🛅 ⬆️ ⬇️ ➡️ ⬅️ ↗️ ↘️ ↙️ ↖️ ↕️ ↔️ ↩️ ↪️ ⤴️ ⤵️ 🔄 🔃 🔀 🔁 🔂 🔼 🔽 ⏫ ⏬ ▶️ ◀️ ⏭️ ⏮️ ⏯️ ⏩ ⏪ ➰ ➿ ☦️ ☪️ ✡️ ☸️ ☯️ ✝️ 🛐 🕉️ 🕎 🪯 ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⛎ 🔱 ⚜️ ⚕️ ♻️ ❇️ ✳️ 💹 💠 Ⓜ️ 💤 💮 🅰️ 🅱️ 🅾️ 🅿️ ℹ️ 🔤 🔡 🔠 🔢 🔣 #️⃣ *️⃣ 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 💯 🆕 🆓 🆙 🆒 🆗 🆖 🆚 🈁 🈂️ 🈷️ 🈶 🈯 🉐 🈹 🈚 🈲 🉑 🈸 🈴 🈳 ㊗️ ㊙️ 🈺 🈵 ❓ ❔ ❕ ❗ ‼️ ⁉️ ➕ ➖ ➗ ✖️ 🟰 ♾️ 〰️ ©️ ®️ ™️ 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜ ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔺 🔻 🔸 🔹 🔶 🔷 💠 🔳 🔲"
 },
 {
 name:"",
-emojis:"👮‍♂️ 👮‍♀️ 🕵️‍♂️ 🕵️‍♀️ 💂‍♂️ 💂‍♀️ 🥷 👷‍♂️ 👷‍♀️ 🫅 🤴 👸 👳‍♂️ 👳‍♀️ 👲 🧕 🤵 🤵‍♂️ 🤵‍♀️ 👰 👰‍♂️ 👰‍♀️ 🤰 🫃 🫄 🤱 👩‍🍼 👨‍🍼 🧑‍🍼 👼 🎅 🤶 🧑‍🎄 🦸 🦸‍♂️ 🦸‍♀️ 🦹 🦹‍♂️ 🦹‍♀️ 🧙‍♂️ 🧙‍♀️ 🧚‍♂️ 🧚‍♀️ 🧛‍♂️ 🧛‍♀️ 🧜‍♂️ 🧜‍♀️ 🧝‍♂️ 🧝‍♀️ 🧞‍♂️ 🧞‍♀️ 🧟‍♂️ 🧟‍♀️ 🧌"
+emojis:"🔪 🗡️ ⚔️ 🪚 🪒 ✂️ 🪓 🏹 🪃 🔱 🪏 🍴 🥄 🥢 🫙 ⛓️ 🔗 🪝 ⚓ 🧲 🪜 🧱 🪨 🛢️ 🪙 ⚖️ 🦯 💥 💢 💫 💨 🔥 ⚡ 💣 🧨 🔫 🛡️ 🔧 🪛 🔩 🗜️ 🔨 ⛏️ ⚒️ 🛠️ 🪫 🔋 🔌 💡 🔦 🕯️ 🏮 🪔 🧯 🛒 🧰 📟 📠 📡 🔭 🔬 💉 🩺 🩻 🩼 🩹 💊"
 },
 {
 name:"",
-emojis:"🚶‍♂️ 🚶‍♀️ 🧍 🧍‍  🧍‍♀️ 🧎 🧎‍♂️ 🧎‍♀️ 🧑‍🦯 👨‍🦯 👩‍🦯 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽 🏃‍♂️ 🏃‍♀️ 💃"
+emojis:"🇧🇩 🏁 🚩 🎌 🏴 🏳️ 🏴‍☠️ 🏳️‍🌈 🏳️‍⚧️ 🇧🇭 🇧🇳 🇰🇭 🇭🇰 🇮🇶 🇮🇷 🇮🇱 🇯🇴 🇰🇿 🇰🇼 🇰🇬 🇱🇦 🇱🇧 🇲🇴 🇲🇳 🇲🇲 🇴🇲 🇵🇸 🇸🇾 🇹🇯 🇹🇲 🇺🇿 🇾🇪 🇦🇱 🇦🇩 🇦🇹 🇧🇾 🇧🇪 🇧🇦 🇧🇬 🇭🇷 🇨🇾 🇨🇿 🇩🇰 🇪🇪 🇫🇮 🇬🇷 🇭🇺 🇮🇸 🇮🇪 🇱🇻 🇱🇮 🇱🇹 🇱🇺 🇲🇹 🇲🇩 🇲🇨 🇲🇪 🇲🇰 🇵🇱 🇷🇴 🇸🇲 🇷🇸 🇸🇰 🇸🇮 🇺🇦 🇻🇦 🇦🇬 🇧🇸 🇧🇧 🇧🇿 🇧🇴 🇨🇱 🇨🇴 🇨🇷 🇨🇺 🇩🇲 🇩🇴 🇪🇨 🇸🇻 🇬🇩 🇬🇹 🇬🇾 🇭🇹 🇭🇳 🇯🇲 🇳🇮 🇵🇦 🇵🇾 🇵🇪 🇰🇳 🇱🇨 🇻🇨 🇸🇷 🇹🇹 🇺🇾 🇻🇪 🇩🇿 🇦🇴 🇧🇯 🇧🇼 🇧🇫 🇧🇮 🇨🇻 🇨🇲 🇨🇫 🇹🇩 🇰🇲 🇨🇬 🇨🇩 🇨🇮 🇩🇯 🇬🇶 🇪🇷 🇸🇿 🇪🇹 🇬🇦 🇬🇲 🇬🇭 🇬🇳 🇬🇼 🇰🇪 🇱🇸 🇱🇷 🇱🇾 🇲🇬 🇲🇼 🇲🇱 🇲🇷 🇲🇺 🇲🇦 🇲🇿 🇳🇦 🇳🇪 🇷🇼 🇸🇹 🇸🇳 🇸🇨 🇸🇱 🇸🇴 🇸🇸 🇸🇩 🇹🇿 🇹🇬 🇹🇳 🇺🇬 🇿🇲 🇿🇼 🇫🇯 🇰🇮 🇲🇭 🇫🇲 🇳🇷 🇳🇿 🇵🇼 🇵🇬 🇼🇸 🇸🇧 🇹🇴 🇹🇻 🇻🇺"
 }
 ];
 
@@ -664,8 +664,25 @@ image:emojiCategoryImages[index],
 emojis:category.emojis
 }));
 
-/* Recent Emojis */
+/* Recent Emojis: অ্যাপ বন্ধ হলেও সংরক্ষিত থাকবে */
+const RECENT_EMOJI_STORAGE_KEY="banglish_recent_emojis_v1";
 let recentEmojis=[];
+
+try{
+    const savedRecentEmojis=JSON.parse(
+        localStorage.getItem(RECENT_EMOJI_STORAGE_KEY)||"[]"
+    );
+
+    if(Array.isArray(savedRecentEmojis)){
+        recentEmojis=[...new Set(
+            savedRecentEmojis.filter(item=>
+                typeof item==="string"&&item.length>0
+            )
+        )].slice(0,30);
+    }
+}catch(error){
+    recentEmojis=[];
+}
 
 emojiCategories.unshift({
 x:0,
@@ -682,7 +699,7 @@ let selectedEmojiCategory=0;
 let emojiReturnState=null;
 
 function getEmojiList(category){
-return String(category.emojis||"").split(/\s+/).filter(Boolean);
+return String(category.emojis||"").replace(/\u200B/g,"").split(/\s+/).filter(Boolean);
 }
 
 /* Keyboard States */
@@ -1130,6 +1147,11 @@ function showPopup(button, alternatives){
     popup.innerHTML = "";
     popup.classList.remove("popup-key-preview");
 
+    if(!Array.isArray(alternatives) || alternatives.length === 0){
+        popup.style.display = "none";
+        return;
+    }
+
     const rect = button.getBoundingClientRect();
 
     const columns = Math.min(3, alternatives.length);
@@ -1141,26 +1163,47 @@ function showPopup(button, alternatives){
     const gap = 3;
     const padding = 6;
 
-    const popupWidth = columns * optionWidth + (columns - 1) * gap + padding;
-    const popupHeight = rows * optionHeight + (rows - 1) * gap + padding;
+    const popupWidth =
+        columns * optionWidth + (columns - 1) * gap + padding;
+
+    const popupHeight =
+        rows * optionHeight + (rows - 1) * gap + padding;
+
+    const maxHeight = Math.max(1, window.innerHeight - 4);
+    const visibleHeight = Math.min(popupHeight, maxHeight);
 
     const left = Math.max(2, Math.min(
         window.innerWidth - popupWidth - 2,
         rect.left + (rect.width - popupWidth) / 2
     ));
 
-    const top = Math.max(0, rect.top - popupHeight - 5);
+    // জায়গা থাকলে মূল বাটনের ওপরে, না থাকলে স্ক্রিনের ওপর থেকে
+    const availableAbove = rect.top - popupHeight - 5;
+
+    const top = availableAbove >= 2
+        ? availableAbove
+        : 2;
 
     popup.style.boxSizing = "border-box";
     popup.style.width = popupWidth + "px";
-    popup.style.height = popupHeight + "px";
+    popup.style.height = visibleHeight + "px";
+    popup.style.maxHeight = maxHeight + "px";
     popup.style.left = left + "px";
     popup.style.top = top + "px";
     popup.style.display = "grid";
-    popup.style.gridTemplateColumns = `repeat(${columns}, ${optionWidth}px)`;
+    popup.style.gridTemplateColumns =
+        `repeat(${columns}, ${optionWidth}px)`;
     popup.style.gridAutoRows = optionHeight + "px";
+    popup.style.alignContent = "start";
     popup.style.gap = gap + "px";
     popup.style.padding = padding / 2 + "px";
+
+    // অনেক অপশন হলে Popup-এর ভেতরে স্ক্রল হবে
+    popup.style.overflowY =
+        popupHeight > maxHeight ? "auto" : "visible";
+    popup.style.overflowX = "hidden";
+    popup.style.touchAction = "pan-y";
+    popup.style.webkitOverflowScrolling = "touch";
 
     popup.style.border = "none";
     popup.style.outline = "none";
@@ -1185,7 +1228,7 @@ function showPopup(button, alternatives){
 
             let img = popupImageCache.get(imagePath);
 
-            if (!img) {
+            if(!img){
                 img = new Image();
                 img.src = imagePath;
                 popupImageCache.set(imagePath, img);
@@ -1204,9 +1247,7 @@ function showPopup(button, alternatives){
             option.appendChild(img);
 
         }else{
-
             option.textContent = alternative;
-
         }
 
         if(index === selectedAlternativeIndex){
@@ -1214,11 +1255,8 @@ function showPopup(button, alternatives){
         }
 
         popup.appendChild(option);
-
     });
-
 }
-
 
 /* Popup Images Preload System */
 const popupImageCache = new Map();
@@ -1649,29 +1687,36 @@ return variants[emoji]||[emoji];
 
 /* Recent Emoji সংরক্ষণ */
 function recordRecentEmoji(emoji){
+    if(!emoji)return;
 
-if(!emoji)return;
+    recentEmojis=recentEmojis.filter(item=>item!==emoji);
+    recentEmojis.unshift(emoji);
+    recentEmojis=recentEmojis.slice(0,30);
 
-recentEmojis=recentEmojis.filter(item=>item!==emoji);
-recentEmojis.unshift(emoji);
-recentEmojis=recentEmojis.slice(0,30);
+    try{
+        localStorage.setItem(
+            RECENT_EMOJI_STORAGE_KEY,
+            JSON.stringify(recentEmojis)
+        );
+    }catch(error){
+        console.warn("Recent Emoji সংরক্ষণ করা যায়নি:",error);
+    }
 
-const recentCategory=emojiCategories.find(category=>category.isRecent);
+    const recentCategory=emojiCategories.find(category=>category.isRecent);
 
-if(recentCategory){
-recentCategory.emojis=recentEmojis.join(" ");
-}
+    if(recentCategory){
+        recentCategory.emojis=recentEmojis.join(" ");
+    }
 
-if(
-emojiCategories[selectedEmojiCategory]&&
-emojiCategories[selectedEmojiCategory].isRecent
-){
-renderEmojiGrid();
+    if(
+        emojiCategories[selectedEmojiCategory]&&
+        emojiCategories[selectedEmojiCategory].isRecent
+    ){
+        renderEmojiGrid();
+    }
 }
 
 /* ইমোজি পছন্দ হলে Recent-এ সংরক্ষণ */
-}
-
 /* Emoji Category দেখানো */
 function renderEmojiCategories(){
 
