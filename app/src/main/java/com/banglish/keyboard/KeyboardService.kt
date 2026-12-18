@@ -214,7 +214,7 @@ override fun onCreateInputView(): View {
 )
 
     val container = FrameLayout(this).apply {
-        setBackgroundColor(Color.rgb(16, 16, 16))
+        setBackgroundColor(Color.rgb(255, 170, 0))
         minimumHeight = dp(finalHeight)
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -223,7 +223,7 @@ override fun onCreateInputView(): View {
     }
 
     val browser = WebView(this).apply {
-        setBackgroundColor(Color.rgb(16, 16, 16))
+        setBackgroundColor(Color.rgb(255, 170, 0))
         setLayerType(View.LAYER_TYPE_NONE, null)
 
         visibility = View.VISIBLE
