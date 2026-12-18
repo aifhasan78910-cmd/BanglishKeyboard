@@ -2,6 +2,10 @@ package com.banglish.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.provider.MediaStore
+import android.os.Environment
+import android.os.Build
+import android.content.ContentValues
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -59,6 +63,68 @@ class KeyboardService : InputMethodService() {
 
 
     private val diagnosticStages = mutableListOf<String>()
+
+
+    private fun saveDiagnosticToDownloads(content: String) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                Log.e(diagnosticTag, "Download export requires Android 10+")
+                return
+            }
+
+            val resolver = contentResolver
+            val fileName = "keyboard-diagnostic.txt"
+            val relativePath = Environment.DIRECTORY_DOWNLOADS + "/"
+            val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+
+            val projection = arrayOf(MediaStore.MediaColumns._ID)
+            val selection =
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+
+            val existingUri = resolver.query(
+                collection,
+                projection,
+                selection,
+                arrayOf(fileName, relativePath),
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    android.content.ContentUris.withAppendedId(collection, id)
+                } else null
+            }
+
+            val uri = existingUri ?: resolver.insert(
+                collection,
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+            ) ?: throw Exception("Could not create diagnostic file")
+
+            resolver.openOutputStream(uri, "rwt")?.use {
+                it.write(content.toByteArray(Charsets.UTF_8))
+            } ?: throw Exception("Could not open diagnostic file")
+
+            if (existingUri == null) {
+                resolver.update(
+                    uri,
+                    ContentValues().apply {
+                        put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    },
+                    null,
+                    null
+                )
+            }
+
+            Log.i(diagnosticTag, "Diagnostic saved: $fileName")
+
+        } catch (e: Exception) {
+            Log.e(diagnosticTag, "Diagnostic file save failed", e)
+        }
+    }
 
     private fun recordDiagnosticStage(stage: String) {
         val time = java.text.SimpleDateFormat(
@@ -317,6 +383,8 @@ override fun onCreateInputView(): View {
 
                     diagnosticDom = nativeInfo + "\nHTML LAYOUT:\n" +
                         (result ?: "DOM result unavailable")
+                    saveDiagnosticToDownloads(diagnosticDom)
+                    Log.i(diagnosticTag, "KEYBOARD_LAYOUT_DIAGNOSTIC:\n$diagnosticDom")
                 }
             }
 
