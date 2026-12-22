@@ -1027,50 +1027,50 @@ private fun toggleConvertMode() {
 
         @JavascriptInterface
         fun pressEnter() {
-        mainHandler.post {
-            val connection = currentInputConnection ?: return@post
-            val editorInfo = currentInputEditorInfo
-            val action = editorInfo?.imeOptions
-                ?.and(EditorInfo.IME_MASK_ACTION)
-                ?: EditorInfo.IME_ACTION_UNSPECIFIED
+            mainHandler.post {
+                val connection = currentInputConnection ?: return@post
+                val editorInfo = currentInputEditorInfo
+                val action = editorInfo?.imeOptions
+                    ?.and(EditorInfo.IME_MASK_ACTION)
+                    ?: EditorInfo.IME_ACTION_UNSPECIFIED
 
-            commitComposition()
+                commitComposition()
 
-            val isMultiLine = editorInfo != null &&
-                (editorInfo.inputType and
+                val inputType = editorInfo?.inputType ?: 0
+                val isMultiLine = (inputType and
                     android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
 
-            if (isMultiLine) {
-                connection.commitText("\n", 1)
-                return@post
-            }
-
-            when (action) {
-                EditorInfo.IME_ACTION_GO,
-                EditorInfo.IME_ACTION_SEARCH,
-                EditorInfo.IME_ACTION_SEND,
-                EditorInfo.IME_ACTION_DONE,
-                EditorInfo.IME_ACTION_NEXT,
-                EditorInfo.IME_ACTION_PREVIOUS -> {
-                    val handled = connection.performEditorAction(action)
-                    if (!handled) {
-                        connection.sendKeyEvent(android.view.KeyEvent(
-                            android.view.KeyEvent.ACTION_DOWN,
-                            android.view.KeyEvent.KEYCODE_ENTER
-                        ))
-                        connection.sendKeyEvent(android.view.KeyEvent(
-                            android.view.KeyEvent.ACTION_UP,
-                            android.view.KeyEvent.KEYCODE_ENTER
-                        ))
-                    }
+                if (isMultiLine) {
+                    connection.commitText("\n", 1)
+                    return@post
                 }
-                else -> connection.commitText("\n", 1)
+
+                when (action) {
+                    EditorInfo.IME_ACTION_GO,
+                    EditorInfo.IME_ACTION_SEARCH,
+                    EditorInfo.IME_ACTION_SEND,
+                    EditorInfo.IME_ACTION_DONE,
+                    EditorInfo.IME_ACTION_NEXT,
+                    EditorInfo.IME_ACTION_PREVIOUS -> {
+                        val handled = connection.performEditorAction(action)
+                        if (!handled) {
+                            connection.sendKeyEvent(android.view.KeyEvent(
+                                android.view.KeyEvent.ACTION_DOWN,
+                                android.view.KeyEvent.KEYCODE_ENTER
+                            ))
+                            connection.sendKeyEvent(android.view.KeyEvent(
+                                android.view.KeyEvent.ACTION_UP,
+                                android.view.KeyEvent.KEYCODE_ENTER
+                            ))
+                        }
+                    }
+                    else -> connection.commitText("\n", 1)
+                }
             }
         }
-    }
 
-    @JavascriptInterface
-        fun getSuggestions(language: String): String {
+@JavascriptInterface
+    fun getSuggestions(language: String): String {
             return buildSuggestions(language)
         }
 
