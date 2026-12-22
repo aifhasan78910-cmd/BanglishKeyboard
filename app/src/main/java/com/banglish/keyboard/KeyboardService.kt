@@ -174,6 +174,7 @@ class KeyboardService : InputMethodService() {
         super.onCreate()
         Log.i(diagnosticTag, "SERVICE onCreate")
         DictionaryManager.load(this)
+    OfflineDictionaryManager.load(this)
         loadSettings()
         activeInstance = this
     }
@@ -722,14 +723,18 @@ private fun updateComposition() {
 
     private fun buildSuggestions(language: String): String {
 
-        if (!isAutoTranslationActive || currentText.isBlank()) {
-            return "[]"
-        }
+        if (currentText.isBlank()) return "[]"
 
-        val suggestions = if (language == "bn") {
-            DictionaryManager.getBanglishSuggestions(currentText)
-        } else {
-            DictionaryManager.getBanglaSuggestions(currentText)
+        val suggestions = when (language) {
+            "en" -> OfflineDictionaryManager.getSuggestions("en", currentText)
+            "bn" -> {
+                if (!isAutoTranslationActive) return "[]"
+                DictionaryManager.getBanglishSuggestions(currentText)
+            }
+            else -> {
+                if (!isAutoTranslationActive) return "[]"
+                DictionaryManager.getBanglaSuggestions(currentText)
+            }
         }
 
         return JSONArray(suggestions).toString()
@@ -1022,49 +1027,55 @@ private fun toggleConvertMode() {
 
         @JavascriptInterface
         fun pressEnter() {
-            mainHandler.post {
-                val connection = currentInputConnection ?: return@post
+        mainHandler.post {
+            val connection = currentInputConnection ?: return@post
+            val editorInfo = currentInputEditorInfo
+            val action = editorInfo?.imeOptions
+                ?.and(EditorInfo.IME_MASK_ACTION)
+                ?: EditorInfo.IME_ACTION_UNSPECIFIED
 
-                val action = currentInputEditorInfo
-                    ?.imeOptions
-                    ?.and(EditorInfo.IME_MASK_ACTION)
-                    ?: EditorInfo.IME_ACTION_UNSPECIFIED
+            commitComposition()
 
-                commitComposition()
+            val packageName = editorInfo?.packageName.orEmpty()
+            val isMessagingApp = packageName in setOf(
+                "com.whatsapp",
+                "com.whatsapp.w4b",
+                "com.facebook.orca"
+            )
+            val isMultiLine = editorInfo != null &&
+                (editorInfo.inputType and
+                    android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
 
-                when (action) {
-                    EditorInfo.IME_ACTION_GO,
-                    EditorInfo.IME_ACTION_SEARCH,
-                    EditorInfo.IME_ACTION_SEND,
-                    EditorInfo.IME_ACTION_DONE,
-                    EditorInfo.IME_ACTION_NEXT,
-                    EditorInfo.IME_ACTION_PREVIOUS -> {
-                        val handled = connection.performEditorAction(action)
+            if (isMessagingApp && isMultiLine) {
+                connection.commitText("\n", 1)
+                return@post
+            }
 
-                        if (!handled) {
-                            connection.sendKeyEvent(
-                                android.view.KeyEvent(
-                                    android.view.KeyEvent.ACTION_DOWN,
-                                    android.view.KeyEvent.KEYCODE_ENTER
-                                )
-                            )
-                            connection.sendKeyEvent(
-                                android.view.KeyEvent(
-                                    android.view.KeyEvent.ACTION_UP,
-                                    android.view.KeyEvent.KEYCODE_ENTER
-                                )
-                            )
-                        }
-                    }
-
-                    else -> {
-                        connection.commitText("\n", 1)
+            when (action) {
+                EditorInfo.IME_ACTION_GO,
+                EditorInfo.IME_ACTION_SEARCH,
+                EditorInfo.IME_ACTION_SEND,
+                EditorInfo.IME_ACTION_DONE,
+                EditorInfo.IME_ACTION_NEXT,
+                EditorInfo.IME_ACTION_PREVIOUS -> {
+                    val handled = connection.performEditorAction(action)
+                    if (!handled) {
+                        connection.sendKeyEvent(android.view.KeyEvent(
+                            android.view.KeyEvent.ACTION_DOWN,
+                            android.view.KeyEvent.KEYCODE_ENTER
+                        ))
+                        connection.sendKeyEvent(android.view.KeyEvent(
+                            android.view.KeyEvent.ACTION_UP,
+                            android.view.KeyEvent.KEYCODE_ENTER
+                        ))
                     }
                 }
+                else -> connection.commitText("\n", 1)
             }
         }
+    }
 
-        @JavascriptInterface
+    @JavascriptInterface
         fun getSuggestions(language: String): String {
             return buildSuggestions(language)
         }
