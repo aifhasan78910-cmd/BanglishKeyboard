@@ -1,4 +1,4 @@
-name: Banglish Build and Tests
+name: Banglish Automated Tests
 
 on:
   push:
@@ -32,21 +32,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Run Android tests and build APK
+      - name: Run full dictionary tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: |
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
-            ./gradlew :app:assembleDebug --stacktrace
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
-      - name: Upload Debug APK
+      - name: Upload Android test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Banglish-Keyboard-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: Banglish-Automated-Test-Reports
+          path: |
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
           retention-days: 14
