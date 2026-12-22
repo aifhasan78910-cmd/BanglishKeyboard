@@ -77,6 +77,16 @@ object DictionaryManager {
             .sortedByDescending { it.length }
     }
 
+    // প্রচলিত শব্দের সঠিক Banglish বানান
+    private val specialBanglish = mapOf(
+        "ইঞ্জিন" to "engine",
+        "ইঞ্জিনিয়ার" to "engineer",
+        "ইঞ্জিনিয়ার" to "engineer",
+        "ইঞ্জিনিয়ারিং" to "engineering",
+        "ইঞ্জিনিয়ারিং" to "engineering",
+        "হ্যালো" to "hello"
+    )
+
     // বাংলা অক্ষর থেকে Banglish
     private val banglaConsonants = mapOf(
         'ক' to "k", 'খ' to "kh", 'গ' to "g", 'ঘ' to "gh", 'ঙ' to "ng",
@@ -204,6 +214,8 @@ object DictionaryManager {
     // যেকোনো বাংলা বাক্যকে অক্ষরভিত্তিক Banglish করা
     fun toBanglish(text: String): String {
         if (text.isEmpty()) return ""
+
+        specialBanglish[text.trim()]?.let { return it }
 
         val output = StringBuilder()
         var index = 0
