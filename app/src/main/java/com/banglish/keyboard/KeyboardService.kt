@@ -1036,17 +1036,11 @@ private fun toggleConvertMode() {
 
             commitComposition()
 
-            val packageName = editorInfo?.packageName.orEmpty()
-            val isMessagingApp = packageName in setOf(
-                "com.whatsapp",
-                "com.whatsapp.w4b",
-                "com.facebook.orca"
-            )
             val isMultiLine = editorInfo != null &&
                 (editorInfo.inputType and
                     android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
 
-            if (isMessagingApp && isMultiLine) {
+            if (isMultiLine) {
                 connection.commitText("\n", 1)
                 return@post
             }

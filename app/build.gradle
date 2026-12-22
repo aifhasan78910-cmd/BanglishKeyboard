@@ -11,6 +11,7 @@ android {
         applicationId 'com.banglish.keyboard'
         minSdk 23
         targetSdk 35
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode 4
         versionName "1.3"
     }
@@ -43,4 +44,11 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+}
+
+
+dependencies {
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
 }
